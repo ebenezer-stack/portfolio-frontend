@@ -1,112 +1,82 @@
-# Portfolio - AFANTSAO Komi Ebénezer Aménouvévé
+# Portfolio Frontend (Site Public Nuxt 4)
 
-Portfolio personnel multi-pages conçu avec **Nuxt 4**, **Nuxt UI v4**, **Tailwind CSS v4** et **TypeScript**.
-Développeur Full-Stack Web & Mobile basé à **Lomé, Togo**.
-
-## Fonctionnalités
-
-- **Architecture multi-pages** :
-  - `/` : page d'accueil complète (Hero avec badge interactif, bandeau défilant de la stack, à propos avec compteurs animés, services, projets phares, derniers articles, appel à l'action).
-  - `/projets` et `/projets/[id]` : catalogue filtrable (`Tous`, `Full-Stack`, `Web`, `Mobile`), double mode d'affichage (**Vitrine** / **Index**) et études de cas détaillées accessibles par **UUID v4**.
-  - `/a-propos` : biographie, fiche rapide, compétences regroupées par domaine, parcours chronologique et principes de travail.
-  - `/blog` et `/blog/[id]` : liste d'articles avec recherche instantanée, filtres par catégorie et page de lecture par **UUID v4** avec sommaire fixe et blocs de code.
-  - `/contact` : coordonnées directes (copie d'email en un clic, heure locale de Lomé en direct) et formulaire de contact validé.
-- **Badge interactif 3D (Hero)** : carte suspendue à un cordon SVG dynamique avec physique de pendule/ressort (attraper, lancer, retourner recto/verso au clic ou au lancer rapide, souris et tactile).
-- **Multilingue natif (`FR` / `EN` / `中文`)** : changement de langue instantané depuis le header, persistance via cookie (`portfolio_locale`) et mise à jour dynamique de `<html lang>` et des métadonnées SEO.
-- **Thème clair / sombre** : palette éditoriale à deux couleurs d'accent (terracotta et vert forêt) sur surfaces chaudes, avec patterns de fond animés.
-- **CV PDF intégré** : téléchargement direct depuis le hero, la page À propos et le pied de page.
-- **Animations accessibles** : animations GPU (`transform`, `opacity`, `clip-path`), révélations au scroll via `IntersectionObserver` et respect systématique de `prefers-reduced-motion`.
+Site portfolio public développé avec Nuxt 4 et Nuxt UI, connecté à l'API Laravel (`portfolio-backend`) et entièrement administrable depuis `portfolio-dashboard`.
 
 ## Stack technique
 
-- **Framework** : Nuxt 4 (`^4.7.1`)
-- **UI & Style** : Nuxt UI v4 (`^4.13.2`), Tailwind CSS v4 (`^4.3.5`)
-- **Icônes** : `@iconify-json/lucide`, `@iconify-json/simple-icons`
-- **Langage & Qualité** : TypeScript, ESLint (`@nuxt/eslint`, `eslint-plugin-better-tailwindcss`), `vue-tsc`
-- **Gestionnaire de paquets** : `pnpm`
+- **Nuxt** `^4.7.1` & **Vue** `^3.5`
+- **Nuxt UI** `^4.13` & **Tailwind CSS** `^4.3`
+- **Pinia** (`@pinia/nuxt`) pour les stores de données
+- **Axios** (`axios`) configuré via `app/plugins/axios.ts`
+- **ESLint** (`@nuxt/eslint` + `eslint-plugin-better-tailwindcss`) & **TypeScript**
 
-## Structure du projet
+## Fonctionnalités principales
 
-```text
-portfolio-frontend/
-├── app/
-│   ├── assets/css/
-│   │   └── main.css                # Palette clair/sombre, patterns animés, animations globales
-│   ├── components/
-│   │   ├── AppHeader.vue           # Navigation fixe, sélecteur FR/EN/中文, barre de progression
-│   │   ├── AppFooter.vue           # Pied de page, lien CV PDF, réseaux
-│   │   ├── HeroSection.vue         # Section d'accueil principale
-│   │   ├── HeroLanyardBadge.vue    # Badge interactif 3D avec cordon SVG et physique
-│   │   ├── HomeStackMarquee.vue    # Bandeau défilant des technologies (couleurs officielles)
-│   │   ├── HomeAbout.vue           # Aperçu À propos + compteurs animés
-│   │   ├── HomeServices.vue        # Grille des 4 services
-│   │   ├── HomeProjects.vue        # Projets sélectionnés liés à /projets/[id]
-│   │   ├── HomeBlog.vue            # Derniers articles liés à /blog/[id]
-│   │   └── HomeCta.vue             # Bloc d'appel à l'action final
-│   ├── composables/
-│   │   ├── useI18n.ts              # Gestion réactive et persistante de la langue (fr/en/zh)
-│   │   └── useScrollReveal.ts      # Révélation fluide des sections au scroll
-│   ├── data/
-│   │   ├── profile.ts              # Identité, email, réseaux, photo portrait et chemin du CV
-│   │   ├── home.ts                 # Stack technique et données d'accueil
-│   │   ├── projects.ts             # Projets avec UUID v4
-│   │   ├── about.ts                # Compétences, parcours et principes
-│   │   ├── blog.ts                 # Articles du blog avec UUID v4
-│   │   ├── i18n.ts                 # Dictionnaire UI complet (FR / EN / 中文)
-│   │   └── content-i18n.ts         # Traductions EN / 中文 des projets et articles
-│   ├── layouts/
-│   │   └── default.vue             # Layout principal (header, contenu, footer)
-│   ├── pages/
-│   │   ├── index.vue               # Accueil
-│   │   ├── a-propos.vue            # À propos
-│   │   ├── contact.vue             # Contact
-│   │   ├── projets/
-│   │   │   ├── index.vue           # Liste des projets (Vitrine / Index)
-│   │   │   └── [id].vue            # Détail projet par UUID
-│   │   └── blog/
-│   │       ├── index.vue           # Liste des articles + recherche
-│   │       └── [id].vue            # Lecture d'article par UUID
-│   ├── app.config.ts               # Configuration couleurs Nuxt UI
-│   └── app.vue                     # Racine, SEO global et attribut lang
-├── public/
-│   └── cv/
-│       └── README.txt              # Emplacement pour déposer cv.pdf
-├── nuxt.config.ts                  # Configuration Nuxt, transitions, ESLint et prerender
-└── package.json
+- **Multilingue (FR / EN / ZH)** :
+  - Interface traduite via `app/data/i18n.ts` et `useI18n.ts` (état partagé réactif).
+  - Traduction automatique du contenu dynamique issu de la base de données (projets, articles de blog, expériences) via `useAutoTranslate.ts` et `/api/translate`, avec cache mémoire et affichage du loader global pendant la traduction.
+- **Page d'accueil (`/`)** :
+  - Hero avec badge interactif 3D (photo synchronisée depuis le dashboard), bouton CV dynamique (PDF/Word), localisation, heure locale en direct et liens sociaux.
+  - Ruban animé des technologies (`HomeStackMarquee.vue`).
+  - Présentation, services en grille éditoriale, projets sélectionnés (avec boutons directs vers le site en ligne et/ou GitHub), derniers articles de blog et appel à l'action.
+- **Projets (`/projets` & `/projets/[id]`)** :
+  - Vitrine paginée avec recherche, filtres par catégorie et état vide illustré.
+  - Étude de cas complète : slider médias (couverture + galerie) avec lightbox plein écran navigable au clavier, sections conditionnelles (présentation, défi, solution, résultats), fonctionnalités implémentées avec captures, stack technique avec logos, et navigation Précédent/Suivant avec transition 3D.
+- **À propos (`/a-propos`)** :
+  - Schéma animé séquentiel du cycle de conception (`UI/UX -> FRONT -> API & AUTH -> DATABASE -> AI/LLM -> DEPLOY`).
+  - Compétences groupées dynamiquement depuis la table `technologies`.
+  - Parcours expériences & formations dynamique depuis la table `experiences`.
+- **Blog (`/blog` & `/blog/[id]`)** :
+  - Liste paginée avec recherche et filtre par catégorie.
+  - Lecture d'article avec rendu HTML riche (Quill), sommaire automatique, documents téléchargeables, vidéos intégrées, galerie et navigation Précédent/Suivant.
+- **Contact (`/contact`)** :
+  - Formulaire connecté à `POST /api/messages` (type de besoin, nom, email, téléphone optionnel, message) avec validation et gestion d'erreurs.
+  - Coordonnées directes, copie d'email en un clic, heure locale à Lomé et réseaux sociaux chargés dynamiquement.
+
+## Configuration & Démarrage
+
+### Prérequis
+
+- Node.js 20+
+- `pnpm` (`pnpm@12`)
+- Backend Laravel démarré (`http://127.0.0.1:8000`)
+
+### Variables d'environnement (`.env`)
+
+```env
+VITE_API_DEV_URL=http://127.0.0.1:8000/api
+VITE_APP_PROD_URL=https://votre-api-production.com/api
+VITE_STORAGE_URL=http://127.0.0.1:8000/storage
 ```
 
-## Personnalisation rapide
-
-1. **Informations personnelles, réseaux & photo** : éditer `app/data/profile.ts` (déposer la photo dans `public/` et renseigner `portrait: '/ma-photo.jpg'`).
-2. **Ajouter son CV en PDF** : déposer le fichier sous `public/cv/cv.pdf`. Tous les boutons CV du site pointent automatiquement vers `/cv/cv.pdf`.
-3. **Ajouter ou modifier des projets** : éditer `app/data/projects.ts` (avec un UUID unique) et leurs traductions EN/ZH dans `app/data/content-i18n.ts`.
-4. **Ajouter ou modifier des articles de blog** : éditer `app/data/blog.ts` et `app/data/content-i18n.ts`.
-5. **Modifier les textes de l'interface** : éditer `app/data/i18n.ts` pour `fr`, `en` et `zh`.
-
-## Installation et commandes
-
-Installer les dépendances :
+### Installation et lancement
 
 ```bash
 pnpm install
-```
-
-Lancer le serveur de développement sur `http://localhost:3000` :
-
-```bash
 pnpm dev
 ```
 
-Vérifier le style de code et le typage TypeScript :
+Le site public est accessible sur `http://localhost:3000`.
+
+### Qualité, Typage & Build
 
 ```bash
 pnpm lint
 pnpm typecheck
-```
-
-Construire et prévisualiser pour la production :
-
-```bash
 pnpm build
 pnpm preview
+```
+
+## Structure du projet
+
+```text
+app/
+├── assets/css/main.css        # Palette éditoriale, typographie et animations globales
+├── components/                # Composants réutilisables (Hero, Badge, Services, Projects, Blog, Loader, ...)
+├── composables/               # useI18n, useAutoTranslate, useGlobalLoader, useScrollReveal
+├── data/                      # i18n.ts (FR/EN/ZH) et profile.ts
+├── layouts/default.vue        # Header, navigation responsive, sélecteur de langue et footer
+├── pages/                     # index.vue, projets/, a-propos.vue, blog/, contact.vue
+├── plugins/axios.ts           # Configuration globale d'Axios
+└── stores/                    # profile.ts, siteInfo.ts, projects.ts, technologies.ts, experiences.ts, blogs.ts
 ```
