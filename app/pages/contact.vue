@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import axios from 'axios'
 import { profile } from '~/data/profile'
+import { useSiteInfoStore } from '~/stores/siteInfo'
 
 const { currentMeta, t } = useI18n()
+const siteInfo = useSiteInfoStore()
 
 useSeoMeta({
   title: () => t.value.contactPage.seoTitle,
@@ -16,6 +19,7 @@ const selectedType = computed(() =>
 const form = reactive({
   name: '',
   email: '',
+  phone: '',
   message: ''
 })
 
@@ -25,6 +29,7 @@ const errors = reactive({
   message: ''
 })
 
+const submitError = ref('')
 const submitting = ref(false)
 const submitted = ref(false)
 const copied = ref(false)
@@ -44,14 +49,15 @@ function updateClock() {
 }
 
 async function copyEmail() {
+  if (!siteInfo.email) return
   try {
-    await navigator.clipboard.writeText(profile.email)
+    await navigator.clipboard.writeText(siteInfo.email)
     copied.value = true
     setTimeout(() => {
       copied.value = false
     }, 2200)
   } catch {
-    window.location.href = `mailto:${profile.email}`
+    window.location.href = `mailto:${siteInfo.email}`
   }
 }
 
@@ -67,22 +73,40 @@ function validate() {
 }
 
 async function onSubmit() {
+  submitError.value = ''
   if (!validate()) return
   submitting.value = true
-  await new Promise(resolve => setTimeout(resolve, 650))
-  submitting.value = false
-  submitted.value = true
+  try {
+    await axios.post('/messages', {
+      expediteur: form.name.trim(),
+      email: form.email.trim(),
+      telephone: form.phone.trim() || null,
+      objet: selectedType.value,
+      contenu: form.message.trim()
+    })
+    submitted.value = true
+  } catch (err: unknown) {
+    const apiMessage = axios.isAxiosError(err)
+      ? (err.response?.data as { message?: string } | undefined)?.message
+      : undefined
+    submitError.value = apiMessage || t.value.contactPage.errorSubmit
+  } finally {
+    submitting.value = false
+  }
 }
 
 function resetForm() {
   form.name = ''
   form.email = ''
+  form.phone = ''
   selectedTypeIndex.value = 0
   form.message = ''
+  submitError.value = ''
   submitted.value = false
 }
 
 onMounted(() => {
+  siteInfo.fetchSiteInfo()
   updateClock()
   clockTimer = setInterval(updateClock, 15_000)
 })
@@ -129,15 +153,18 @@ onBeforeUnmount(() => clearInterval(clockTimer))
         <div class="grid gap-10 lg:grid-cols-12 lg:gap-12">
           <!-- Colonne informations directes -->
           <aside class="space-y-6 lg:col-span-5">
-            <div class="contact-info-card">
+            <div
+              v-if="siteInfo.email"
+              class="contact-info-card"
+            >
               <p class="font-mono text-xs tracking-wider text-dimmed uppercase">
                 {{ t.contactPage.directEmail }}
               </p>
               <a
-                :href="`mailto:${profile.email}`"
+                :href="`mailto:${siteInfo.email}`"
                 class="contact-email mt-2 block text-xl font-semibold tracking-tight text-highlighted"
               >
-                {{ profile.email }}
+                {{ siteInfo.email }}
               </a>
               <button
                 type="button"
@@ -157,21 +184,27 @@ onBeforeUnmount(() => clearInterval(clockTimer))
                 <p class="font-mono text-xs tracking-wider text-dimmed uppercase">
                   {{ t.contactPage.locationTitle }}
                 </p>
-                <p class="mt-2 text-base font-medium text-highlighted">
-                  {{ profile.city }}, {{ t.profile.country }}
+                <p
+                  v-if="siteInfo.address"
+                  class="mt-2 text-base font-medium text-highlighted"
+                >
+                  {{ siteInfo.address }}
                 </p>
                 <p class="mt-0.5 font-mono text-xs text-muted tabular-nums">
                   {{ t.contactPage.currentTime }} : {{ localTime }} (UTC+0)
                 </p>
               </div>
 
-              <div class="border-t border-default pt-5">
+              <div
+                v-if="siteInfo.socials.length"
+                class="border-t border-default pt-5"
+              >
                 <p class="font-mono text-xs tracking-wider text-dimmed uppercase">
                   {{ t.contactPage.socialsTitle }}
                 </p>
                 <ul class="mt-3 flex flex-wrap gap-2.5">
                   <li
-                    v-for="social in profile.socials"
+                    v-for="social in siteInfo.socials"
                     :key="social.label"
                   >
                     <a
@@ -225,7 +258,7 @@ onBeforeUnmount(() => clearInterval(clockTimer))
                       {{ t.contactPage.sendAnother }}
                     </button>
                     <a
-                      :href="`mailto:${profile.email}?subject=${encodeURIComponent(selectedType)}&body=${encodeURIComponent(form.message)}`"
+                      :href="`mailto:${siteInfo.email || profile.email}?subject=${encodeURIComponent(selectedType)}&body=${encodeURIComponent(form.message)}`"
                       class="contact-copy"
                     >
                       {{ t.contactPage.openMailClient }}
@@ -306,6 +339,21 @@ onBeforeUnmount(() => clearInterval(clockTimer))
 
                   <div>
                     <label
+                      for="contact-phone"
+                      class="contact-label"
+                    >{{ t.contactPage.phoneLabel }}</label>
+                    <input
+                      id="contact-phone"
+                      v-model="form.phone"
+                      type="tel"
+                      autocomplete="tel"
+                      :placeholder="t.contactPage.phonePlaceholder"
+                      class="contact-input mt-2"
+                    >
+                  </div>
+
+                  <div>
+                    <label
                       for="contact-message"
                       class="contact-label"
                     >{{ t.contactPage.messageLabel }}</label>
@@ -324,6 +372,14 @@ onBeforeUnmount(() => clearInterval(clockTimer))
                       {{ errors.message }}
                     </p>
                   </div>
+
+                  <p
+                    v-if="submitError"
+                    role="alert"
+                    class="contact-error"
+                  >
+                    {{ submitError }}
+                  </p>
 
                   <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
                     <p class="text-xs text-dimmed">

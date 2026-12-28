@@ -54,7 +54,7 @@ export const aboutPreview = {
   title: 'Transformer des idées complexes en produits web et mobiles fiables.',
   paragraphs: [
     'Basé à Lomé au Togo, je développe des solutions complètes aussi bien sur le web (Vue, Nuxt, React) que sur mobile avec Flutter, appuyées par des backends solides en Laravel ou Node.js et des bases de données MySQL et PostgreSQL.',
-    'Mon approche repose sur un code propre, une architecture pensée pour évoluer et une vraie attention à l\'expérience utilisateur — de la conception jusqu\'au déploiement et au suivi sur GitHub.'
+    'Mon approche repose sur un code propre, une architecture pensée pour évoluer et une vraie attention à l\'expérience utilisateur, de la conception jusqu\'au déploiement et au suivi sur GitHub.'
   ],
   metrics: [
     { value: 3, suffix: '+', pad: true, label: 'Années de pratique' },

@@ -78,6 +78,10 @@ export interface Translations {
     eyebrow: string
     title: string
     link: string
+    emptyTag: string
+    emptyTitle: string
+    emptyDesc: string
+    emptyCta: string
   }
   homeBlog: {
     eyebrow: string
@@ -94,6 +98,9 @@ export interface Translations {
   footer: {
     prompt: string
     cvLink: string
+  }
+  loader: {
+    loading: string
   }
   projectsPage: {
     seoTitle: string
@@ -206,6 +213,8 @@ export interface Translations {
     namePlaceholder: string
     emailLabel: string
     emailPlaceholder: string
+    phoneLabel: string
+    phonePlaceholder: string
     messageLabel: string
     messagePlaceholder: string
     responseHint: string
@@ -214,6 +223,7 @@ export interface Translations {
     errorName: string
     errorEmail: string
     errorMessage: string
+    errorSubmit: string
     successTitle: string
     successTextBefore: string
     successTextMiddle: string
@@ -244,7 +254,7 @@ export const translations: Record<Locale, Translations> = {
         'Je conçois des applications web',
         'et mobiles rapides et durables.'
       ],
-      intro: 'Je suis AFANTSAO Komi Ebénezer Aménouvévé, développeur full-stack basé à Lomé, Togo. Du front-end (Vue, Nuxt, React) au mobile (Flutter) jusqu\'au back-end (Laravel, Node.js, MySQL, PostgreSQL), j\'accompagne vos projets de l\'idée jusqu\'à la production.'
+      intro: 'Je suis AFANTSAO Komi Ebénezer Aménouvévé, développeur full-stack web & mobile basé à Lomé, Togo. Je conçois des solutions sur-mesure (web, mobile et backend) en choisissant toujours les technologies les plus adaptées aux besoins de chaque client.'
     },
     hero: {
       ctaProjects: 'Voir mes projets',
@@ -270,15 +280,15 @@ export const translations: Record<Locale, Translations> = {
       title: 'Transformer des idées complexes en produits web et mobiles fiables.',
       link: 'En savoir plus sur mon parcours',
       paragraphs: [
-        'Basé à Lomé au Togo, je développe des solutions complètes aussi bien sur le web (Vue, Nuxt, React) que sur mobile avec Flutter, appuyées par des backends solides en Laravel ou Node.js et des bases de données MySQL et PostgreSQL.',
-        'Mon approche repose sur un code propre, une architecture pensée pour évoluer et une vraie attention à l\'expérience utilisateur — de la conception jusqu\'au déploiement et au suivi sur GitHub.'
+        'Basé à Lomé au Togo, je conçois des solutions digitales complètes : applications web, mobiles et architectures backend. Polyvalent, je travaille aussi bien sur mes outils favoris que sur les technologies demandées par chaque client.',
+        'Mon approche repose sur un code propre, une architecture pensée pour évoluer et une vraie attention à l\'expérience utilisateur, de la conception jusqu\'à la mise en production.'
       ],
       pillars: [
-        'Vue.js / Nuxt / React',
-        'Mobile Flutter',
-        'Laravel & Node.js',
-        'MySQL & PostgreSQL',
-        'Git, GitHub & Déploiement'
+        'Applications Web sur-mesure',
+        'Développement Mobile',
+        'Backend, API & Bases de données',
+        'Architecture & Déploiement',
+        'Adaptable à votre stack'
       ],
       metrics: [
         { value: 3, suffix: '+', pad: true, label: 'Années de pratique' },
@@ -296,35 +306,39 @@ export const translations: Record<Locale, Translations> = {
           icon: 'i-lucide-layout-grid',
           title: 'Développement Web Front-end & Full-Stack',
           description: 'Sites vitrines, plateformes métier et applications web modernes, rapides et bien structurées.',
-          deliverables: ['Vue / Nuxt', 'React.js', 'TypeScript & Tailwind']
+          deliverables: ['Sites & Plateformes', 'Applications métier', 'Performance & SEO']
         },
         {
           number: '02',
           icon: 'i-lucide-smartphone',
           title: 'Applications Mobiles Cross-Platform',
           description: 'Création d\'applications Android et iOS fluides avec une seule base de code maintenable et réactive.',
-          deliverables: ['Flutter', 'UI Mobile', 'Intégration API']
+          deliverables: ['Android & iOS', 'UI Mobile', 'Synchronisation API']
         },
         {
           number: '03',
           icon: 'i-lucide-database',
           title: 'Backend, API & Bases de Données',
           description: 'Conception d\'API REST sécurisées, logique métier robuste et modélisation de données performante.',
-          deliverables: ['Laravel', 'Node.js', 'MySQL / PostgreSQL']
+          deliverables: ['API sécurisées', 'Architecture évolutive', 'Modélisation de données']
         },
         {
           number: '04',
           icon: 'i-lucide-git-branch',
           title: 'Workflow, Maintenance & Mise en Ligne',
           description: 'Versionning propre, revues de code, optimisation des performances et déploiement continu fiable.',
-          deliverables: ['Git & GitHub', 'Docker', 'Optimisation & Suivi']
+          deliverables: ['Déploiement continu', 'Audit & Optimisation', 'Suivi long terme']
         }
       ]
     },
     homeProjects: {
       eyebrow: 'Projets sélectionnés',
       title: 'Quelques réalisations récentes.',
-      link: 'Voir tous les projets'
+      link: 'Voir tous les projets',
+      emptyTag: 'Catalogue en préparation',
+      emptyTitle: 'Aucun projet publié pour le moment.',
+      emptyDesc: 'Les études de cas et réalisations récentes sont en cours de mise en ligne. Vous avez un besoin web ou mobile ? Parlons-en directement.',
+      emptyCta: 'Discuter d\'un projet'
     },
     homeBlog: {
       eyebrow: 'Blog',
@@ -341,6 +355,9 @@ export const translations: Record<Locale, Translations> = {
     footer: {
       prompt: 'Un projet en tête ?',
       cvLink: 'Télécharger mon CV (PDF)'
+    },
+    loader: {
+      loading: 'Chargement du portfolio...'
     },
     projectsPage: {
       seoTitle: 'Projets',
@@ -391,21 +408,21 @@ export const translations: Record<Locale, Translations> = {
       ctaCv: 'Télécharger mon CV',
       whoEyebrow: 'Qui je suis',
       paragraphs: [
-        'Mon parcours m\'a amené à travailler sur l\'ensemble de la chaîne technique : de la maquette et l\'interface utilisateur en Vue, Nuxt ou React, jusqu\'au développement mobile avec Flutter et à la construction d\'API fiables avec Laravel, Node.js, MySQL et PostgreSQL.',
-        'Ce que j\'apprécie particulièrement, c\'est de comprendre le besoin réel derrière chaque projet avant d\'écrire la première ligne de code. Un bon produit n\'est pas seulement beau : il charge vite, reste facile à maintenir et répond concrètement au problème des utilisateurs.',
-        'Aujourd\'hui, j\'accompagne des entreprises, des équipes produit et des indépendants — au Togo comme à l\'international — sur des missions ponctuelles ou des projets complets de A à Z.'
+        'Mon parcours m\'a amené à intervenir sur l\'ensemble de la chaîne technique : interfaces web modernes, applications mobiles cross-platform, conception d\'API et bases de données relationnelles.',
+        'Je ne m\'enferme pas dans une seule technologie : j\'utilise régulièrement Vue, Nuxt, React, Flutter, Laravel, Node.js, MySQL ou PostgreSQL, mais je m\'adapte avant tout aux exigences, au budget et à l\'écosystème technique de chaque client.',
+        'Aujourd\'hui, j\'accompagne des entreprises, des équipes produit et des indépendants, au Togo comme à l\'international, sur des missions ponctuelles ou des projets complets de A à Z.'
       ],
       factsTitle: 'Fiche rapide',
       facts: [
         { label: 'Nom complet', value: 'AFANTSAO Komi Ebénezer Aménouvévé' },
         { label: 'Localisation', value: 'Lomé, Togo (UTC+0)' },
-        { label: 'Spécialité', value: 'Web, Mobile Flutter & Backend' },
+        { label: 'Spécialité', value: 'Web, Mobile & Backend sur-mesure' },
         { label: 'Langues', value: 'Français, Anglais' },
         { label: 'Collaboration', value: 'À distance & sur site' }
       ],
       skillsEyebrow: 'Compétences',
-      skillsTitle: 'Mon écosystème technique.',
-      skillsSubtitle: 'Les technologies que j\'utilise au quotidien pour livrer des projets web, mobiles et backend complets.',
+      skillsTitle: 'Un aperçu de mon écosystème.',
+      skillsSubtitle: 'Quelques technologies que j\'utilise fréquemment, sans m\'y limiter, car je m\'adapte à la stack et aux besoins de chaque projet.',
       skillGroups: [
         { number: '01', title: 'Front-end Web', subtitle: 'Interfaces modernes, rapides et accessibles' },
         { number: '02', title: 'Développement Mobile', subtitle: 'Applications Android & iOS fluides' },
@@ -504,6 +521,8 @@ export const translations: Record<Locale, Translations> = {
       namePlaceholder: 'Votre nom',
       emailLabel: 'Adresse email',
       emailPlaceholder: 'vous@exemple.com',
+      phoneLabel: 'Téléphone (optionnel)',
+      phonePlaceholder: '+228 90 00 00 00',
       messageLabel: 'Votre message',
       messagePlaceholder: 'Parlez-moi de votre projet, des délais souhaités ou de vos questions...',
       responseHint: 'Réponse habituelle sous 24h ouvrées.',
@@ -512,9 +531,10 @@ export const translations: Record<Locale, Translations> = {
       errorName: 'Veuillez indiquer votre nom.',
       errorEmail: 'Veuillez saisir une adresse email valide.',
       errorMessage: 'Décrivez brièvement votre projet (au moins 15 caractères).',
-      successTitle: 'Message bien préparé, merci',
+      errorSubmit: 'Impossible d\'envoyer votre message pour le moment. Veuillez réessayer.',
+      successTitle: 'Message bien envoyé, merci',
       successTextBefore: 'Votre demande concernant',
-      successTextMiddle: 'a bien été enregistrée côté interface. Je reviendrai vers vous rapidement à l\'adresse',
+      successTextMiddle: 'a bien été transmise. Je reviendrai vers vous rapidement à l\'adresse',
       sendAnother: 'Envoyer un autre message',
       openMailClient: 'Ouvrir dans mon client mail'
     }
@@ -541,7 +561,7 @@ export const translations: Record<Locale, Translations> = {
         'I build fast, reliable web',
         'and mobile applications.'
       ],
-      intro: 'I am AFANTSAO Komi Ebénezer Aménouvévé, a full-stack developer based in Lomé, Togo. From front-end (Vue, Nuxt, React) and mobile (Flutter) to back-end (Laravel, Node.js, MySQL, PostgreSQL), I take products from idea to production.'
+      intro: 'I am AFANTSAO Komi Ebénezer Aménouvévé, a full-stack web & mobile developer based in Lomé, Togo. I build tailored web, mobile, and backend solutions, always adapting the technology stack to each client\'s needs.'
     },
     hero: {
       ctaProjects: 'View my projects',
@@ -567,15 +587,15 @@ export const translations: Record<Locale, Translations> = {
       title: 'Turning complex ideas into clear, dependable web and mobile products.',
       link: 'More about my background',
       paragraphs: [
-        'Based in Lomé, Togo, I build end-to-end digital products across web (Vue, Nuxt, React) and mobile (Flutter), backed by solid Laravel or Node.js APIs and MySQL or PostgreSQL databases.',
-        'My focus is clean code, maintainable architecture, and thoughtful user experience — from initial planning all the way to deployment and GitHub workflows.'
+        'Based in Lomé, Togo, I build end-to-end digital products across web, mobile, and backend systems. Flexible by nature, I work with my go-to tools as easily as with the stack required by each client.',
+        'My focus is clean code, maintainable architecture, and thoughtful user experience, from initial planning all the way to deployment.'
       ],
       pillars: [
-        'Vue.js / Nuxt / React',
-        'Flutter Mobile',
-        'Laravel & Node.js',
-        'MySQL & PostgreSQL',
-        'Git, GitHub & Deployment'
+        'Custom Web Applications',
+        'Mobile Development',
+        'Backend, APIs & Databases',
+        'Architecture & Deployment',
+        'Flexible Tech Stack'
       ],
       metrics: [
         { value: 3, suffix: '+', pad: true, label: 'Years of practice' },
@@ -593,35 +613,39 @@ export const translations: Record<Locale, Translations> = {
           icon: 'i-lucide-layout-grid',
           title: 'Front-end & Full-Stack Web Development',
           description: 'Modern, fast, and well-structured business platforms, web apps, and editorial websites.',
-          deliverables: ['Vue / Nuxt', 'React.js', 'TypeScript & Tailwind']
+          deliverables: ['Web Platforms', 'Custom Web Apps', 'Performance & SEO']
         },
         {
           number: '02',
           icon: 'i-lucide-smartphone',
           title: 'Cross-Platform Mobile Apps',
           description: 'Smooth Android and iOS apps built from a single maintainable and responsive codebase.',
-          deliverables: ['Flutter', 'Mobile UI', 'API Integration']
+          deliverables: ['Android & iOS', 'Mobile UI', 'API Sync']
         },
         {
           number: '03',
           icon: 'i-lucide-database',
           title: 'Backend, APIs & Databases',
           description: 'Secure REST APIs, clean business logic, and well-indexed relational data modeling.',
-          deliverables: ['Laravel', 'Node.js', 'MySQL / PostgreSQL']
+          deliverables: ['Secure APIs', 'Scalable Architecture', 'Data Modeling']
         },
         {
           number: '04',
           icon: 'i-lucide-git-branch',
           title: 'Workflow, Maintenance & Deployment',
           description: 'Clean version control, code reviews, performance optimization, and reliable delivery.',
-          deliverables: ['Git & GitHub', 'Docker', 'Optimization & Support']
+          deliverables: ['CI/CD Delivery', 'Audit & Optimization', 'Long-term Support']
         }
       ]
     },
     homeProjects: {
       eyebrow: 'Selected Projects',
       title: 'Recent work.',
-      link: 'View all projects'
+      link: 'View all projects',
+      emptyTag: 'Archive in progress',
+      emptyTitle: 'No projects published yet.',
+      emptyDesc: 'Recent case studies and work are currently being added. Have a web or mobile project in mind? Let\'s talk directly.',
+      emptyCta: 'Start a conversation'
     },
     homeBlog: {
       eyebrow: 'Blog',
@@ -638,6 +662,9 @@ export const translations: Record<Locale, Translations> = {
     footer: {
       prompt: 'Have a project in mind?',
       cvLink: 'Download Resume (PDF)'
+    },
+    loader: {
+      loading: 'Loading portfolio...'
     },
     projectsPage: {
       seoTitle: 'Projects',
@@ -688,21 +715,21 @@ export const translations: Record<Locale, Translations> = {
       ctaCv: 'Download resume',
       whoEyebrow: 'Who I am',
       paragraphs: [
-        'My work spans the entire stack: from clean UI engineering with Vue, Nuxt, or React, to cross-platform mobile apps with Flutter and reliable APIs powered by Laravel, Node.js, MySQL, and PostgreSQL.',
-        'What I enjoy most is understanding the real business problem before writing the first line of code. A great product is not only well designed — it loads fast, stays maintainable, and genuinely helps its users.',
-        'Today, I partner with businesses, product teams, and founders — in Togo and internationally — on targeted missions or end-to-end builds.'
+        'My work spans the entire engineering chain: modern web interfaces, cross-platform mobile apps, API architecture, and relational databases.',
+        'I am not locked into a single stack: while I frequently work with Vue, Nuxt, React, Flutter, Laravel, Node.js, MySQL, and PostgreSQL, I always adapt to the tools, constraints, and existing ecosystem of each client.',
+        'Today, I partner with businesses, product teams, and founders, in Togo and internationally, on targeted missions or end-to-end builds.'
       ],
       factsTitle: 'Quick facts',
       facts: [
         { label: 'Full name', value: 'AFANTSAO Komi Ebénezer Aménouvévé' },
         { label: 'Location', value: 'Lomé, Togo (UTC+0)' },
-        { label: 'Focus', value: 'Web, Flutter Mobile & Backend' },
+        { label: 'Focus', value: 'Custom Web, Mobile & Backend' },
         { label: 'Languages', value: 'French, English' },
         { label: 'Availability', value: 'Remote & on-site' }
       ],
       skillsEyebrow: 'Skills',
-      skillsTitle: 'My technical ecosystem.',
-      skillsSubtitle: 'The tools and frameworks I use every day to ship web, mobile, and backend systems.',
+      skillsTitle: 'A glimpse of my ecosystem.',
+      skillsSubtitle: 'A few technologies I use frequently, though I readily adapt to any stack required by your project.',
       skillGroups: [
         { number: '01', title: 'Web Front-end', subtitle: 'Modern, fast, and accessible interfaces' },
         { number: '02', title: 'Mobile Development', subtitle: 'Smooth Android & iOS applications' },
@@ -788,7 +815,7 @@ export const translations: Record<Locale, Translations> = {
       eyebrow: 'Contact',
       titleLine1: 'Let\'s talk about your',
       titleLine2: 'next project.',
-      intro: 'Need a web app, a Flutter mobile app, or a reliable backend? Send me a quick summary of your goals — I usually reply within 24 business hours.',
+      intro: 'Need a web app, a Flutter mobile app, or a reliable backend? Send me a quick summary of your goals, I usually reply within 24 business hours.',
       directEmail: 'Direct email',
       copyAddress: 'Copy address',
       copiedAddress: 'Address copied',
@@ -801,6 +828,8 @@ export const translations: Record<Locale, Translations> = {
       namePlaceholder: 'Your name',
       emailLabel: 'Email address',
       emailPlaceholder: 'you@example.com',
+      phoneLabel: 'Phone (optional)',
+      phonePlaceholder: '+228 90 00 00 00',
       messageLabel: 'Your message',
       messagePlaceholder: 'Tell me about your project, timeline, or questions...',
       responseHint: 'Typical reply within 24 business hours.',
@@ -809,9 +838,10 @@ export const translations: Record<Locale, Translations> = {
       errorName: 'Please enter your name.',
       errorEmail: 'Please enter a valid email address.',
       errorMessage: 'Please briefly describe your project (at least 15 characters).',
-      successTitle: 'Message ready, thank you',
+      errorSubmit: 'Unable to send your message right now. Please try again.',
+      successTitle: 'Message sent, thank you',
       successTextBefore: 'Your inquiry about',
-      successTextMiddle: 'has been recorded on the interface. I will get back to you soon at',
+      successTextMiddle: 'has been received. I will get back to you soon at',
       sendAnother: 'Send another message',
       openMailClient: 'Open in email app'
     }
@@ -838,7 +868,7 @@ export const translations: Record<Locale, Translations> = {
         '打造高效、可靠且持久的',
         'Web 与移动应用体验。'
       ],
-      intro: '我是 AFANTSAO Komi Ebénezer Aménouvévé，常驻多哥洛美的全栈开发工程师。涵盖前端（Vue、Nuxt、React）、移动端（Flutter）以及后端与数据库（Laravel、Node.js、MySQL、PostgreSQL），陪伴项目从构想到正式上线。'
+      intro: '我是 AFANTSAO Komi Ebénezer Aménouvévé，常驻多哥洛美的全栈 Web 与移动开发工程师。我根据不同客户的业务需求与技术环境，量身打造可靠的 Web、移动端与后端产品。'
     },
     hero: {
       ctaProjects: '查看我的项目',
@@ -864,15 +894,15 @@ export const translations: Record<Locale, Translations> = {
       title: '将复杂需求转化为清晰可靠的 Web 与移动产品。',
       link: '了解更多关于我的经历',
       paragraphs: [
-        '我常驻多哥洛美，专注于开发完整的 Web（Vue、Nuxt、React）与 Flutter 移动应用，并搭配稳健的 Laravel / Node.js 后端架构及 MySQL、PostgreSQL 数据库。',
-        '我注重代码整洁、可扩展的架构设计与流畅的用户体验——从前期规划到部署上线与 GitHub 协作流程，每一步都力求扎实可靠。'
+        '我常驻多哥洛美，专注于开发完整的 Web、移动应用与后端系统。我不局限于单一技术栈，能够灵活结合常用工具与客户指定的框架来完成交付。',
+        '我注重代码整洁、可扩展的架构设计与流畅的用户体验，从前期规划到部署上线，每一步都力求扎实可靠。'
       ],
       pillars: [
-        'Vue.js / Nuxt / React',
-        'Flutter 移动开发',
-        'Laravel & Node.js',
-        'MySQL & PostgreSQL',
-        'Git、GitHub 与部署'
+        '定制 Web 应用',
+        '移动应用开发',
+        '后端、API 与数据库',
+        '架构设计与部署',
+        '灵活适配客户技术栈'
       ],
       metrics: [
         { value: 3, suffix: '+', pad: true, label: '年开发实践' },
@@ -890,35 +920,39 @@ export const translations: Record<Locale, Translations> = {
           icon: 'i-lucide-layout-grid',
           title: 'Web 前端与全栈开发',
           description: '构建现代、快速且结构清晰的企业官网、业务平台与 Web 应用。',
-          deliverables: ['Vue / Nuxt', 'React.js', 'TypeScript & Tailwind']
+          deliverables: ['官网与平台', '定制 Web 应用', '性能与 SEO']
         },
         {
           number: '02',
           icon: 'i-lucide-smartphone',
           title: '跨平台移动应用开发',
           description: '使用单一代码库打造流畅的 Android 与 iOS 应用，兼顾性能与维护效率。',
-          deliverables: ['Flutter', '移动端界面', 'API 对接']
+          deliverables: ['Android & iOS', '移动端界面', 'API 同步']
         },
         {
           number: '03',
           icon: 'i-lucide-database',
           title: '后端、API 与数据库设计',
           description: '设计安全的 REST API、清晰的业务逻辑与高性能关系型数据结构。',
-          deliverables: ['Laravel', 'Node.js', 'MySQL / PostgreSQL']
+          deliverables: ['安全 API', '可扩展架构', '数据建模']
         },
         {
           number: '04',
           icon: 'i-lucide-git-branch',
           title: '工程流程、维护与部署',
           description: '规范的版本管理、代码审查、性能优化与稳定可靠的持续交付。',
-          deliverables: ['Git & GitHub', 'Docker', '性能优化与支持']
+          deliverables: ['持续部署', '性能审计与优化', '长期维护支持']
         }
       ]
     },
     homeProjects: {
       eyebrow: '精选项目',
       title: '近期代表作品。',
-      link: '查看全部项目'
+      link: '查看全部项目',
+      emptyTag: '作品整理中',
+      emptyTitle: '暂未发布任何项目。',
+      emptyDesc: '近期案例与项目展示正在陆续上线。如果您有网站或移动应用需求，欢迎直接联系交流。',
+      emptyCta: '沟通您的项目'
     },
     homeBlog: {
       eyebrow: '博客',
@@ -935,6 +969,9 @@ export const translations: Record<Locale, Translations> = {
     footer: {
       prompt: '有项目想要合作？',
       cvLink: '下载简历 (PDF)'
+    },
+    loader: {
+      loading: '正在加载作品集...'
     },
     projectsPage: {
       seoTitle: '项目',
@@ -985,21 +1022,21 @@ export const translations: Record<Locale, Translations> = {
       ctaCv: '下载简历',
       whoEyebrow: '个人简介',
       paragraphs: [
-        '我的开发实践覆盖完整技术链：从 Vue、Nuxt、React 前端界面与 Flutter 跨平台移动应用，到基于 Laravel、Node.js、MySQL 和 PostgreSQL 的稳定后端服务。',
-        '在写下第一行代码之前，我始终先深入理解真实业务需求。一款优秀的产品不仅界面得体，更需要加载迅速、易于维护并切实解决用户痛点。',
+        '我的开发实践覆盖完整技术链：现代 Web 界面、跨平台移动应用、API 架构以及关系型数据库设计。',
+        '我并不局限于某几种框架：虽然日常经常使用 Vue、Nuxt、React、Flutter、Laravel、Node.js、MySQL 和 PostgreSQL，但始终以客户项目的实际需求与现有技术生态为优先，灵活适配不同技术栈。',
         '目前我与多哥本地及国际客户、产品团队和创业者合作，承接专项开发或端到端完整项目交付。'
       ],
       factsTitle: '基本信息',
       facts: [
         { label: '全名', value: 'AFANTSAO Komi Ebénezer Aménouvévé' },
         { label: '所在地', value: '多哥 洛美 (UTC+0)' },
-        { label: '专注领域', value: 'Web、Flutter 移动端与后端' },
+        { label: '专注领域', value: '定制 Web、移动端与后端' },
         { label: '工作语言', value: '法语、英语' },
         { label: '合作方式', value: '远程与本地协作' }
       ],
       skillsEyebrow: '技术能力',
-      skillsTitle: '我的技术生态。',
-      skillsSubtitle: '日常用于交付 Web、移动端与后端系统的核心技术与工具。',
+      skillsTitle: '常用技术生态一览。',
+      skillsSubtitle: '以下是我经常使用的部分技术栈，同时也能根据您的项目需求灵活切换和适配其他工具。',
       skillGroups: [
         { number: '01', title: 'Web 前端', subtitle: '现代、快速且无障碍的用户界面' },
         { number: '02', title: '移动应用开发', subtitle: '流畅的 Android 与 iOS 跨平台体验' },
@@ -1098,6 +1135,8 @@ export const translations: Record<Locale, Translations> = {
       namePlaceholder: '请输入姓名',
       emailLabel: '电子邮箱',
       emailPlaceholder: 'you@example.com',
+      phoneLabel: '联系电话（可选）',
+      phonePlaceholder: '+228 90 00 00 00',
       messageLabel: '项目说明',
       messagePlaceholder: '请简要介绍您的项目需求、预期时间或任何问题...',
       responseHint: '通常在 24 小时工作日内回复。',
@@ -1106,9 +1145,10 @@ export const translations: Record<Locale, Translations> = {
       errorName: '请填写您的姓名。',
       errorEmail: '请输入有效的电子邮箱地址。',
       errorMessage: '请简要描述您的项目（至少 15 个字符）。',
-      successTitle: '消息已准备好，感谢您',
+      errorSubmit: '暂时无法发送您的消息，请稍后再试。',
+      successTitle: '消息已发送，感谢您',
       successTextBefore: '您关于',
-      successTextMiddle: '的咨询已在界面记录。我会尽快回复至邮箱',
+      successTextMiddle: '的咨询已成功提交。我会尽快回复至邮箱',
       sendAnother: '发送另一条消息',
       openMailClient: '在邮件客户端打开'
     }

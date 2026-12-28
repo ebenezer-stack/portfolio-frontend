@@ -1,8 +1,17 @@
 <script setup lang="ts">
 import { profile } from '~/data/profile'
+import { useProfileStore } from '~/stores/profile'
+import { useSiteInfoStore } from '~/stores/siteInfo'
 
 const { t } = useI18n()
+const profileStore = useProfileStore()
+const siteInfo = useSiteInfoStore()
 const year = new Date().getFullYear()
+
+onMounted(() => {
+  profileStore.fetchPublicProfile()
+  siteInfo.fetchSiteInfo()
+})
 </script>
 
 <template>
@@ -13,18 +22,19 @@ const year = new Date().getFullYear()
           {{ t.footer.prompt }}
         </p>
         <a
-          :href="`mailto:${profile.email}`"
+          v-if="siteInfo.email"
+          :href="`mailto:${siteInfo.email}`"
           class="footer-mail mt-2 inline-block text-3xl font-semibold tracking-tight text-highlighted md:text-4xl"
         >
-          {{ profile.email }}
+          {{ siteInfo.email }}
         </a>
       </div>
 
       <div class="flex flex-col gap-4 text-sm text-muted md:items-end">
         <ul class="flex flex-wrap gap-6">
-          <li>
+          <li v-if="profileStore.cvUrl">
             <a
-              :href="profile.cvUrl"
+              :href="profileStore.cvUrl"
               :download="profile.cvFileName"
               target="_blank"
               rel="noopener"
@@ -34,7 +44,7 @@ const year = new Date().getFullYear()
             </a>
           </li>
           <li
-            v-for="social in profile.socials"
+            v-for="social in siteInfo.socials"
             :key="social.label"
           >
             <a

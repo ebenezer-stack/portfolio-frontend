@@ -287,7 +287,7 @@ public function toArray(Request $request): array
       title: 'Smooth Web Animations Without Slowing Down the Page',
       date: 'Sep 22, 2026',
       readTime: '4 min',
-      excerpt: 'Why sticking to transform, opacity, and clip-path matters — and how to respect reduced-motion preferences.',
+      excerpt: 'Why sticking to transform, opacity, and clip-path matters, and how to respect reduced-motion preferences.',
       sections: [
         {
           id: 'compositor',

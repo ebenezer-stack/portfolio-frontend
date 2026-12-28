@@ -2,7 +2,8 @@
 export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
-    '@nuxt/ui'
+    '@nuxt/ui',
+    '@pinia/nuxt'
   ],
 
   devtools: {
@@ -20,7 +21,7 @@ export default defineNuxtConfig({
       // Classes définies dans les blocs <style scoped> des composants
       ignore: [
         '^(site-header|header-|brand|desktop-nav|nav-|lang-|mobile-|menu-|is-)',
-        '^(hero|lanyard-|cta-|text-link|portrait|footer-mail|clock-)',
+        '^(hero|lanyard-|loader-|cta-|text-link|portrait|footer-mail|clock-)',
         '^(home-section|section-|about-|skill-|timeline-|service-|project-|projects-|featured-|mockup-|view-|index-|filter-|detail-|blog-|post-|contact-|stack-band|marquee-)',
         '^(mask-line|fade-up)$'
       ],

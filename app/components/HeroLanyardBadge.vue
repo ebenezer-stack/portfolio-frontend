@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { profile } from '~/data/profile'
+import { useProfileStore } from '~/stores/profile'
+import { useSiteInfoStore } from '~/stores/siteInfo'
 
 const { t } = useI18n()
+const profileStore = useProfileStore()
+const siteInfo = useSiteInfoStore()
+
+const portraitUrl = computed(() => profileStore.avatarUrl || profile.portrait)
 
 const stageRef = ref<HTMLElement>()
 const dragging = ref(false)
@@ -192,6 +198,7 @@ function spinBadge() {
 
 onMounted(() => {
   reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  profileStore.fetchPublicProfile()
   rafId = requestAnimationFrame(step)
 })
 
@@ -264,8 +271,8 @@ onBeforeUnmount(() => {
         <div class="lanyard-body">
           <div class="lanyard-avatar">
             <img
-              v-if="profile.portrait"
-              :src="profile.portrait"
+              v-if="portraitUrl"
+              :src="portraitUrl"
               :alt="profile.fullName"
               class="h-full w-full object-cover"
               draggable="false"
@@ -336,12 +343,21 @@ onBeforeUnmount(() => {
             </li>
           </ul>
 
-          <div class="mt-auto border-t border-default pt-3">
-            <p class="font-mono text-[10px] text-dimmed">
-              {{ profile.email }}
+          <div
+            v-if="siteInfo.email || siteInfo.address"
+            class="mt-auto border-t border-default pt-3"
+          >
+            <p
+              v-if="siteInfo.email"
+              class="font-mono text-[10px] text-dimmed"
+            >
+              {{ siteInfo.email }}
             </p>
-            <p class="mt-1 text-xs font-medium text-highlighted">
-              {{ profile.city }}, {{ t.profile.country }}
+            <p
+              v-if="siteInfo.address"
+              class="mt-1 text-xs font-medium text-highlighted"
+            >
+              {{ siteInfo.address }}
             </p>
           </div>
         </div>
@@ -386,13 +402,17 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   width: min(100%, 25rem);
-  min-height: 31.5rem;
-  padding-top: 5rem;
+  min-height: 29rem;
+  padding-top: 3.75rem;
   perspective: 1100px;
   user-select: none;
   justify-self: center;
+  order: -1;
 
   @media (min-width: 1024px) {
+    order: 0;
+    min-height: 31.5rem;
+    padding-top: 5rem;
     justify-self: end;
   }
 }
@@ -427,7 +447,7 @@ onBeforeUnmount(() => {
 
 .lanyard-card-wrap {
   position: relative;
-  width: 19rem;
+  width: min(19rem, calc(100vw - 2.5rem));
   height: 24.5rem;
   cursor: grab;
   touch-action: none;

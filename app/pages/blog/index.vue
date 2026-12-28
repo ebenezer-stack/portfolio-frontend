@@ -1,44 +1,92 @@
 <script setup lang="ts">
-import { blogPosts, type BlogCategory } from '~/data/blog'
-import { localizePost } from '~/data/content-i18n'
+import { formatBlogDate, getBlogExcerpt, useBlogsStore } from '~/stores/blogs'
 
-const { locale, t } = useI18n()
+const { currentMeta, locale, t } = useI18n()
+const { tr, translateTexts } = useAutoTranslate()
+const blogsStore = useBlogsStore()
 
 useSeoMeta({
   title: () => t.value.blogPage.seoTitle,
   description: () => t.value.blogPage.seoDesc
 })
 
-type FilterOption = 'Tous' | BlogCategory
-
-const categories: FilterOption[] = ['Tous', 'Full-Stack', 'Mobile', 'Base de données', 'Front-end']
-const activeCategory = ref<FilterOption>('Tous')
+const activeCategory = ref<string>('Tous')
 const query = ref('')
+const currentPage = ref(1)
+const pageSize = 6
+const listTopRef = ref<HTMLElement>()
 
-const localizedPosts = computed(() =>
-  blogPosts.map(post => localizePost(post, locale.value))
-)
+onMounted(() => {
+  blogsStore.fetchBlogs()
+})
+
+watch([activeCategory, query], () => {
+  currentPage.value = 1
+})
+
+const allPosts = computed(() => blogsStore.items)
+
+const categories = computed(() => {
+  const unique = new Set<string>()
+  for (const post of allPosts.value) {
+    if (post.categorie?.trim()) {
+      unique.add(post.categorie.trim())
+    }
+  }
+  return ['Tous', ...Array.from(unique)]
+})
 
 const filteredPosts = computed(() => {
   const q = query.value.trim().toLowerCase()
-  return localizedPosts.value.filter((post) => {
-    const matchCategory = activeCategory.value === 'Tous' || post.category === activeCategory.value
+  return allPosts.value.filter((post) => {
+    const matchCategory = activeCategory.value === 'Tous' || post.categorie?.trim() === activeCategory.value
+    const excerpt = getBlogExcerpt(post, 300).toLowerCase()
     const matchQuery = !q
-      || post.title.toLowerCase().includes(q)
-      || post.excerpt.toLowerCase().includes(q)
-      || post.tags.some(tag => tag.toLowerCase().includes(q))
+      || post.titre.toLowerCase().includes(q)
+      || excerpt.includes(q)
+      || (post.categorie?.toLowerCase().includes(q) ?? false)
     return matchCategory && matchQuery
   })
 })
 
-function categoryLabel(category: FilterOption) {
-  if (category === 'Tous') return t.value.blogPage.all
-  return t.value.blogPage.categories[category]
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredPosts.value.length / pageSize)))
+
+const paginatedPosts = computed(() => {
+  const start = (currentPage.value - 1) * pageSize
+  return filteredPosts.value.slice(start, start + pageSize)
+})
+
+watch([paginatedPosts, locale], ([list]) => {
+  if (!list.length || locale.value === 'fr') return
+  translateTexts(list.flatMap(p => [p.titre, getBlogExcerpt(p, 160)]))
+}, { immediate: true })
+
+const pageNumbers = computed(() =>
+  Array.from({ length: totalPages.value }, (_, i) => i + 1)
+)
+
+function goToPage(page: number) {
+  if (page < 1 || page > totalPages.value || page === currentPage.value) return
+  currentPage.value = page
+  if (import.meta.client) {
+    listTopRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 }
 
-function countFor(category: FilterOption) {
-  if (category === 'Tous') return blogPosts.length
-  return blogPosts.filter(post => post.category === category).length
+function categoryLabel(category: string) {
+  if (category === 'Tous') return t.value.blogPage.all
+  const known = t.value.blogPage.categories as Record<string, string>
+  return known[category] ?? category
+}
+
+function countFor(category: string) {
+  if (category === 'Tous') return allPosts.value.length
+  return allPosts.value.filter(post => post.categorie?.trim() === category).length
+}
+
+function resetFilters() {
+  activeCategory.value = 'Tous'
+  query.value = ''
 }
 </script>
 
@@ -77,6 +125,7 @@ function countFor(category: FilterOption) {
 
         <!-- Recherche et filtres -->
         <div
+          v-if="allPosts.length > 0"
           class="fade-up mt-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
           style="--delay: 0.44s"
         >
@@ -118,77 +167,136 @@ function countFor(category: FilterOption) {
     </section>
 
     <!-- Liste des articles -->
-    <section class="border-t border-default py-16">
+    <section
+      ref="listTopRef"
+      class="border-t border-default py-16"
+    >
       <UContainer>
         <div
-          v-if="!filteredPosts.length"
-          class="rounded-xl border border-default bg-elevated p-10 text-center"
+          v-if="blogsStore.loading && allPosts.length === 0"
+          class="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
         >
-          <p class="text-base font-medium text-highlighted">
-            {{ t.blogPage.emptyTitle }}
-          </p>
-          <button
-            type="button"
-            class="mt-4 text-sm font-medium text-primary underline underline-offset-4"
-            @click="activeCategory = 'Tous'; query = ''"
-          >
-            {{ t.blogPage.resetFilters }}
-          </button>
+          <div
+            v-for="n in 3"
+            :key="n"
+            class="h-72 animate-pulse rounded-xl border border-default bg-elevated"
+          />
         </div>
 
-        <TransitionGroup
+        <BlogEmptyState
+          v-else-if="filteredPosts.length === 0"
+          :show-reset="activeCategory !== 'Tous' || query.trim().length > 0"
+          @reset="resetFilters"
+        />
+
+        <div
           v-else
-          name="projects-grid"
-          tag="div"
-          class="grid gap-6 md:grid-cols-2"
+          class="space-y-12"
         >
-          <article
-            v-for="post in filteredPosts"
-            :key="post.id"
-            class="post-card"
-          >
-            <NuxtLink
-              :to="`/blog/${post.id}`"
-              class="post-card-link group"
+          <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <article
+              v-for="post in paginatedPosts"
+              :key="post.id"
             >
-              <div class="flex items-center justify-between gap-3 font-mono text-xs">
-                <span class="post-cat">{{ t.blogPage.categories[post.category] }}</span>
-                <span class="text-dimmed">{{ post.date }} · {{ post.readTime }}</span>
-              </div>
-
-              <h2 class="post-card-title mt-5 text-xl/snug font-semibold tracking-tight text-highlighted">
-                {{ post.title }}
-              </h2>
-
-              <p class="mt-3 flex-1 text-sm/relaxed text-muted">
-                {{ post.excerpt }}
-              </p>
-
-              <ul class="mt-5 flex flex-wrap gap-2">
-                <li
-                  v-for="tag in post.tags"
-                  :key="tag"
-                  class="rounded border border-default bg-default px-2.5 py-0.5 font-mono text-xs text-muted"
+              <NuxtLink
+                :to="`/blog/${post.id}`"
+                class="blog-list-card group"
+              >
+                <div
+                  v-if="post.couverture_url"
+                  class="blog-list-cover"
                 >
-                  {{ tag }}
-                </li>
-              </ul>
+                  <img
+                    :src="post.couverture_url"
+                    :alt="post.titre"
+                    class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  >
+                </div>
 
-              <div class="mt-6 flex items-center justify-between border-t border-default pt-4">
-                <span class="post-read-link">
-                  {{ t.blogPage.readArticle }}
-                  <UIcon
-                    name="i-lucide-arrow-right"
-                    class="size-4 transition-transform duration-300 group-hover:translate-x-1"
-                  />
-                </span>
-                <span class="font-mono text-[11px] text-dimmed">
-                  {{ post.id.slice(0, 8) }}
-                </span>
-              </div>
-            </NuxtLink>
-          </article>
-        </TransitionGroup>
+                <div class="flex flex-1 flex-col p-6">
+                  <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-dimmed">
+                    <span
+                      v-if="post.categorie"
+                      class="blog-list-cat"
+                    >
+                      {{ categoryLabel(post.categorie) }}
+                    </span>
+                    <span>
+                      {{ formatBlogDate(post.created_at, currentMeta.intl) }}
+                      <template v-if="post.temps_lecture"> · {{ post.temps_lecture }}</template>
+                    </span>
+                  </div>
+
+                  <h2 class="blog-list-title mt-4 text-lg/snug font-semibold tracking-tight text-highlighted">
+                    {{ tr(post.titre) }}
+                  </h2>
+
+                  <p
+                    v-if="getBlogExcerpt(post, 160)"
+                    class="mt-3 flex-1 text-sm/relaxed text-muted"
+                  >
+                    {{ tr(getBlogExcerpt(post, 160)) }}
+                  </p>
+
+                  <span class="blog-list-read mt-6 inline-flex items-center gap-2 text-xs font-medium">
+                    {{ t.homeBlog.readMore }}
+                    <UIcon
+                      name="i-lucide-arrow-right"
+                      class="size-3.5 transition-transform duration-300 group-hover:translate-x-1"
+                    />
+                  </span>
+                </div>
+              </NuxtLink>
+            </article>
+          </div>
+
+          <!-- Pagination -->
+          <nav
+            v-if="totalPages > 1"
+            class="blog-pagination"
+            aria-label="Pagination des articles"
+          >
+            <button
+              type="button"
+              class="blog-page-btn"
+              :disabled="currentPage === 1"
+              @click="goToPage(currentPage - 1)"
+            >
+              <UIcon
+                name="i-lucide-arrow-left"
+                class="size-3.5"
+              />
+              <span>{{ t.blogPage.prevPost }}</span>
+            </button>
+
+            <div class="flex items-center gap-1.5">
+              <button
+                v-for="page in pageNumbers"
+                :key="page"
+                type="button"
+                class="blog-page-num"
+                :class="{ 'is-active': page === currentPage }"
+                :aria-current="page === currentPage ? 'page' : undefined"
+                @click="goToPage(page)"
+              >
+                {{ page < 10 ? `0${page}` : page }}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              class="blog-page-btn"
+              :disabled="currentPage === totalPages"
+              @click="goToPage(currentPage + 1)"
+            >
+              <span>{{ t.blogPage.nextPost }}</span>
+              <UIcon
+                name="i-lucide-arrow-right"
+                class="size-3.5"
+              />
+            </button>
+          </nav>
+        </div>
       </UContainer>
     </section>
 
@@ -199,88 +307,73 @@ function countFor(category: FilterOption) {
 <style scoped>
 .blog-hero {
   position: relative;
-  padding-top: 8.5rem;
-  padding-bottom: 4rem;
-  overflow: clip;
-  isolation: isolate;
+  overflow: hidden;
+  padding-top: 7.5rem;
+  padding-bottom: 3.5rem;
 }
 
 .blog-pattern {
   position: absolute;
-  inset: -28px;
-  z-index: -1;
+  inset: 0;
   pointer-events: none;
   background-image: radial-gradient(
-    color-mix(in oklab, var(--accent-secondary) 24%, transparent) 1.25px,
-    transparent 1.25px
+    color-mix(in oklab, var(--accent-secondary) 22%, transparent) 1px,
+    transparent 1px
   );
   background-size: 28px 28px;
-  mask-image: radial-gradient(ellipse 80% 75% at 50% 30%, #000 35%, transparent 88%);
-
-  @media (prefers-reduced-motion: no-preference) {
-    animation: pattern-drift 26s linear infinite;
-  }
+  mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
 }
 
 .blog-page-title {
-  font-size: clamp(2.1rem, 4.2vw, 3.5rem);
+  font-size: clamp(2.25rem, 5vw, 3.75rem);
   font-weight: 600;
-  line-height: 1.08;
+  line-height: 1.06;
   letter-spacing: -0.035em;
   color: var(--ui-text-highlighted);
 }
 
 .blog-title-accent {
-  color: var(--accent-secondary);
+  color: var(--accent-primary);
 }
 
 .filter-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.95rem;
+  gap: 0.45rem;
+  padding: 0.45rem 0.9rem;
   border: 1px solid var(--ui-border);
   border-radius: 9999px;
   background-color: var(--ui-bg-elevated);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--ui-text-muted);
   cursor: pointer;
-  transition:
-    background-color 0.25s ease,
-    border-color 0.25s ease,
-    color 0.25s ease,
-    transform 0.3s var(--ease-out-expo);
+  transition: all 0.25s ease;
 }
 
 .filter-pill:hover {
   border-color: var(--accent-primary);
   color: var(--ui-text-highlighted);
-
-  @media (prefers-reduced-motion: no-preference) {
-    transform: translateY(-2px);
-  }
 }
 
 .filter-pill.is-active {
-  border-color: var(--accent-primary);
-  background-color: var(--accent-primary);
-  color: #ffffff;
+  border-color: var(--accent-secondary-deep);
+  background-color: var(--accent-secondary-deep);
+  color: #fffdf9;
 }
 
 .filter-count {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
-  opacity: 0.78;
+  font-size: 0.7rem;
+  opacity: 0.7;
 }
 
-/* Champ recherche */
 .blog-search-wrap {
   position: relative;
   width: 100%;
 
   @media (min-width: 1024px) {
-    width: 19rem;
+    width: 18rem;
   }
 }
 
@@ -295,99 +388,126 @@ function countFor(category: FilterOption) {
 
 .blog-search-input {
   width: 100%;
-  padding: 0.6rem 1rem 0.6rem 2.5rem;
+  padding: 0.55rem 0.95rem 0.55rem 2.45rem;
   border: 1px solid var(--ui-border);
   border-radius: 9999px;
   background-color: var(--ui-bg-elevated);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   color: var(--ui-text-highlighted);
   outline: none;
   transition: border-color 0.2s ease;
-}
-
-.blog-search-input::placeholder {
-  color: var(--ui-text-dimmed);
 }
 
 .blog-search-input:focus {
   border-color: var(--accent-primary);
 }
 
-/* Cartes articles */
-.post-card {
-  border: 1px solid var(--ui-border);
-  border-radius: 0.875rem;
-  background-color: var(--ui-bg-elevated);
-  transition:
-    border-color 0.35s ease,
-    box-shadow 0.35s ease;
-
-  @media (prefers-reduced-motion: no-preference) {
-    transition:
-      transform 0.45s var(--ease-out-expo),
-      border-color 0.35s ease,
-      box-shadow 0.35s ease;
-  }
-}
-
-.post-card:hover {
-  border-color: color-mix(in oklab, var(--accent-primary) 55%, var(--ui-border));
-  box-shadow: 0 16px 34px -20px color-mix(in oklab, var(--accent-secondary) 35%, transparent);
-
-  @media (prefers-reduced-motion: no-preference) {
-    transform: translateY(-5px);
-  }
-}
-
-.post-card-link {
+.blog-list-card {
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 1.75rem;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.9rem;
+  background-color: var(--ui-bg-elevated);
+  transition:
+    border-color 0.3s ease,
+    transform 0.35s var(--ease-out-expo);
 }
 
-.post-cat {
-  padding: 0.2rem 0.6rem;
+.blog-list-card:hover {
+  border-color: color-mix(in oklab, var(--accent-primary) 55%, var(--ui-border));
+  transform: translateY(-4px);
+}
+
+.blog-list-cover {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-bottom: 1px solid var(--ui-border);
+  background-color: var(--accent-secondary-soft);
+}
+
+.blog-list-cat {
+  padding: 0.2rem 0.55rem;
   border-radius: 0.25rem;
   background-color: var(--accent-secondary-soft);
   color: var(--accent-secondary);
   font-weight: 500;
 }
 
-.post-card-title {
+.blog-list-title {
   transition: color 0.25s ease;
 }
 
-.post-card:hover .post-card-title {
+.blog-list-card:hover .blog-list-title {
   color: var(--accent-primary);
 }
 
-.post-read-link {
+.blog-list-read {
+  color: var(--accent-primary);
+}
+
+.blog-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--ui-border);
+  padding-top: 2rem;
+}
+
+.blog-page-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 500;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 9999px;
+  background-color: var(--ui-bg-elevated);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ui-text-highlighted);
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.blog-page-btn:hover:not(:disabled) {
+  border-color: var(--accent-primary);
   color: var(--accent-primary);
 }
 
-.projects-grid-enter-active,
-.projects-grid-leave-active {
-  transition: opacity 0.3s ease;
-
-  @media (prefers-reduced-motion: no-preference) {
-    transition:
-      opacity 0.35s ease,
-      transform 0.45s var(--ease-out-expo);
-  }
+.blog-page-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
-.projects-grid-enter-from,
-.projects-grid-leave-to {
-  opacity: 0;
+.blog-page-num {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 9999px;
+  background-color: var(--ui-bg-elevated);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ui-text-muted);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
 
-  @media (prefers-reduced-motion: no-preference) {
-    transform: translateY(14px) scale(0.98);
-  }
+.blog-page-num:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.blog-page-num.is-active {
+  border-color: var(--accent-secondary-deep);
+  background-color: var(--accent-secondary-deep);
+  color: #fffdf9;
 }
 </style>

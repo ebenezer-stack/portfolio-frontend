@@ -1,13 +1,28 @@
 <script setup lang="ts">
-import { blogPosts } from '~/data/blog'
-import { localizePost } from '~/data/content-i18n'
+import { formatBlogDate, getBlogExcerpt, useBlogsStore } from '~/stores/blogs'
 
-const { locale, t } = useI18n()
-const latestPosts = computed(() =>
-  blogPosts.slice(0, 3).map(post => localizePost(post, locale.value))
-)
+const { currentMeta, locale, t } = useI18n()
+const { tr, translateTexts } = useAutoTranslate()
+const blogsStore = useBlogsStore()
+
+const latestPosts = computed(() => blogsStore.latestBlogs)
+
+watch([latestPosts, locale], ([list]) => {
+  if (!list.length || locale.value === 'fr') return
+  translateTexts(list.flatMap(p => [p.titre, getBlogExcerpt(p, 145)]))
+}, { immediate: true })
 const sectionRef = ref<HTMLElement>()
 useScrollReveal(sectionRef)
+
+onMounted(() => {
+  blogsStore.fetchBlogs()
+})
+
+function categoryLabel(category?: string | null) {
+  if (!category) return ''
+  const known = t.value.blogPage.categories as Record<string, string>
+  return known[category] ?? category
+}
 </script>
 
 <template>
@@ -31,6 +46,7 @@ useScrollReveal(sectionRef)
         </div>
 
         <NuxtLink
+          v-if="latestPosts.length > 0"
           to="/blog"
           class="section-link group"
         >
@@ -42,7 +58,23 @@ useScrollReveal(sectionRef)
         </NuxtLink>
       </div>
 
-      <div class="mt-12 grid gap-6 md:grid-cols-3">
+      <!-- Chargement -->
+      <div
+        v-if="blogsStore.loading && !blogsStore.loaded"
+        class="mt-12 grid gap-6 md:grid-cols-3"
+      >
+        <div
+          v-for="n in 3"
+          :key="n"
+          class="h-64 animate-pulse rounded-xl border border-default bg-elevated"
+        />
+      </div>
+
+      <!-- Articles -->
+      <div
+        v-else-if="latestPosts.length > 0"
+        class="mt-12 grid gap-6 md:grid-cols-3"
+      >
         <article
           v-for="(post, i) in latestPosts"
           :key="post.id"
@@ -53,29 +85,59 @@ useScrollReveal(sectionRef)
             :to="`/blog/${post.id}`"
             class="blog-card group"
           >
-            <div class="flex items-center justify-between font-mono text-xs text-dimmed">
-              <span class="blog-category">{{ t.blogPage.categories[post.category] }}</span>
-              <span>{{ post.date }} · {{ post.readTime }}</span>
+            <div
+              v-if="post.couverture_url"
+              class="blog-cover"
+            >
+              <img
+                :src="post.couverture_url"
+                :alt="post.titre"
+                class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              >
             </div>
 
-            <h3 class="blog-title mt-5 text-lg/snug font-semibold tracking-tight text-highlighted">
-              {{ post.title }}
-            </h3>
+            <div class="flex flex-1 flex-col p-6">
+              <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-dimmed">
+                <span
+                  v-if="post.categorie"
+                  class="blog-category"
+                >
+                  {{ categoryLabel(post.categorie) }}
+                </span>
+                <span>
+                  {{ formatBlogDate(post.created_at, currentMeta.intl) }}
+                  <template v-if="post.temps_lecture"> · {{ post.temps_lecture }}</template>
+                </span>
+              </div>
 
-            <p class="mt-3 flex-1 text-sm/relaxed text-muted">
-              {{ post.excerpt }}
-            </p>
+              <h3 class="blog-title mt-5 text-lg/snug font-semibold tracking-tight text-highlighted">
+                {{ tr(post.titre) }}
+              </h3>
 
-            <span class="blog-read mt-6 inline-flex items-center gap-2 text-xs font-medium">
-              {{ t.homeBlog.readMore }}
-              <UIcon
-                name="i-lucide-arrow-right"
-                class="size-3.5 transition-transform duration-300 group-hover:translate-x-1"
-              />
-            </span>
+              <p
+                v-if="getBlogExcerpt(post, 145)"
+                class="mt-3 flex-1 text-sm/relaxed text-muted"
+              >
+                {{ tr(getBlogExcerpt(post, 145)) }}
+              </p>
+
+              <span class="blog-read mt-6 inline-flex items-center gap-2 text-xs font-medium">
+                {{ t.homeBlog.readMore }}
+                <UIcon
+                  name="i-lucide-arrow-right"
+                  class="size-3.5 transition-transform duration-300 group-hover:translate-x-1"
+                />
+              </span>
+            </div>
           </NuxtLink>
         </article>
       </div>
+
+      <!-- État vide -->
+      <BlogEmptyState
+        v-else
+        class="mt-12"
+      />
     </UContainer>
   </section>
 </template>
@@ -85,9 +147,9 @@ useScrollReveal(sectionRef)
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 1.5rem;
+  overflow: hidden;
   border: 1px solid var(--ui-border);
-  border-radius: 0.75rem;
+  border-radius: 0.85rem;
   background-color: var(--ui-bg-elevated);
   transition:
     border-color 0.35s ease,
@@ -99,6 +161,13 @@ useScrollReveal(sectionRef)
       border-color 0.35s ease,
       box-shadow 0.35s ease;
   }
+}
+
+.blog-cover {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-bottom: 1px solid var(--ui-border);
+  background-color: var(--accent-secondary-soft);
 }
 
 .blog-category {

@@ -39,7 +39,7 @@ export const aboutStory = {
   paragraphs: [
     'Mon parcours m\'a amené à travailler sur l\'ensemble de la chaîne technique : de la maquette et l\'interface utilisateur en Vue, Nuxt ou React, jusqu\'au développement mobile avec Flutter et à la construction d\'API fiables avec Laravel, Node.js, MySQL et PostgreSQL.',
     'Ce que j\'apprécie particulièrement, c\'est de comprendre le besoin réel derrière chaque projet avant d\'écrire la première ligne de code. Un bon produit n\'est pas seulement beau : il charge vite, reste facile à maintenir et répond concrètement au problème des utilisateurs.',
-    'Aujourd\'hui, j\'accompagne des entreprises, des équipes produit et des indépendants — au Togo comme à l\'international — sur des missions ponctuelles ou des projets complets de A à Z.'
+    'Aujourd\'hui, j\'accompagne des entreprises, des équipes produit et des indépendants, au Togo comme à l\'international, sur des missions ponctuelles ou des projets complets de A à Z.'
   ],
   facts: [
     { label: 'Nom complet', value: 'AFANTSAO Komi Ebénezer Aménouvévé' },

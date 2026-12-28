@@ -56,6 +56,18 @@
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+html,
+body,
+#__nuxt {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+body {
+  overscroll-behavior-x: none;
+}
+
 ::selection {
   color: #ffffff;
   background: var(--accent-primary);
@@ -103,6 +115,7 @@
 
   .home-section {
     padding-block: 5.5rem;
+    overflow-x: clip;
   }
 
   .section-tinted {

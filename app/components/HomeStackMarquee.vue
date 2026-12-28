@@ -1,12 +1,20 @@
 <script setup lang="ts">
-import { techStack } from '~/data/home'
+import { useTechnologiesStore } from '~/stores/technologies'
 
 const { t } = useI18n()
+const technologiesStore = useTechnologiesStore()
 const paused = ref(false)
+
+const techStack = computed(() => technologiesStore.items)
+
+onMounted(() => {
+  technologiesStore.fetchTechnologies()
+})
 </script>
 
 <template>
   <section
+    v-if="techStack.length > 0"
     class="stack-band border-t border-default"
     :aria-label="t.marquee.aria"
   >
@@ -40,15 +48,22 @@ const paused = ref(false)
         >
           <li
             v-for="item in techStack"
-            :key="`${copy}-${item.name}`"
+            :key="`${copy}-${item.id}`"
             class="marquee-item"
-            :style="{ '--tech-color': item.color }"
+            :style="{ '--tech-color': item.couleur || 'var(--accent-primary)' }"
           >
+            <img
+              v-if="item.logo_url"
+              :src="item.logo_url"
+              :alt="item.nom"
+              class="size-4 shrink-0 object-contain"
+            >
             <UIcon
-              :name="item.icon"
+              v-else-if="item.icone"
+              :name="item.icone"
               class="marquee-icon size-4"
             />
-            <span>{{ item.name }}</span>
+            <span>{{ item.nom }}</span>
           </li>
         </ul>
       </div>

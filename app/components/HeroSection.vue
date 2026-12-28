@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { profile } from '~/data/profile'
+import { useProfileStore } from '~/stores/profile'
+import { useSiteInfoStore } from '~/stores/siteInfo'
 
 const { currentMeta, t } = useI18n()
+const profileStore = useProfileStore()
+const siteInfo = useSiteInfoStore()
 
 /* ---------- Heure locale en direct ---------- */
 const hours = ref('--')
@@ -45,6 +49,8 @@ function onCtaLeave() {
 
 onMounted(() => {
   reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  profileStore.fetchPublicProfile()
+  siteInfo.fetchSiteInfo()
   updateClock()
   clockTimer = setInterval(updateClock, 15_000)
 })
@@ -130,7 +136,8 @@ onBeforeUnmount(() => {
             </NuxtLink>
 
             <a
-              :href="profile.cvUrl"
+              v-if="profileStore.cvUrl"
+              :href="profileStore.cvUrl"
               :download="profile.cvFileName"
               target="_blank"
               rel="noopener"
@@ -155,11 +162,12 @@ onBeforeUnmount(() => {
         />
         <dl class="hero-meta">
           <div
+            v-if="siteInfo.address"
             class="fade-up"
             style="--delay: 0.62s"
           >
             <dt>{{ t.hero.location }}</dt>
-            <dd>{{ profile.city }}, {{ t.profile.country }}</dd>
+            <dd>{{ siteInfo.address }}</dd>
           </div>
           <div
             class="fade-up"
@@ -171,25 +179,27 @@ onBeforeUnmount(() => {
             </dd>
           </div>
           <div
+            v-if="siteInfo.email"
             class="fade-up"
             style="--delay: 0.74s"
           >
             <dt>{{ t.hero.email }}</dt>
             <dd>
               <a
-                :href="`mailto:${profile.email}`"
+                :href="`mailto:${siteInfo.email}`"
                 class="text-link"
-              >{{ profile.email }}</a>
+              >{{ siteInfo.email }}</a>
             </dd>
           </div>
           <div
+            v-if="siteInfo.socials.length"
             class="fade-up"
             style="--delay: 0.8s"
           >
             <dt>{{ t.hero.socials }}</dt>
             <dd class="flex flex-wrap gap-x-4">
               <a
-                v-for="social in profile.socials"
+                v-for="social in siteInfo.socials"
                 :key="social.label"
                 :href="social.to"
                 target="_blank"
@@ -235,24 +245,28 @@ onBeforeUnmount(() => {
 
 .hero-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   align-items: center;
-  gap: 3rem;
-  padding-block: 1.5rem;
+  gap: 2rem;
+  padding-block: 0.75rem 1.5rem;
 
   @media (min-width: 1024px) {
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 25rem);
     gap: 4rem;
+    padding-block: 1.5rem;
   }
 }
 
 .hero-copy {
+  min-width: 0;
   max-width: 40rem;
 }
 
 /* Kicker éditorial sobre avec filet animé */
 .hero-kicker {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.625rem;
   font-family: var(--font-mono);

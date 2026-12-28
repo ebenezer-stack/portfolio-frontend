@@ -25,6 +25,7 @@ useSeoMeta({
 
 <template>
   <UApp>
+    <GlobalLoader />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>

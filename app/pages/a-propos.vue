@@ -1,16 +1,98 @@
 <script setup lang="ts">
-import { skillGroups } from '~/data/about'
 import { profile } from '~/data/profile'
+import { useExperiencesStore } from '~/stores/experiences'
+import { useProfileStore } from '~/stores/profile'
+import { useTechnologiesStore } from '~/stores/technologies'
+import type { ApiTechnology } from '~/stores/projects'
 
-const { t } = useI18n()
+const { locale, t } = useI18n()
+const { tr, translateTexts } = useAutoTranslate()
+const profileStore = useProfileStore()
+const technologiesStore = useTechnologiesStore()
+const experiencesStore = useExperiencesStore()
 
-const localizedSkillGroups = computed(() =>
-  skillGroups.map((group, idx) => ({
-    ...group,
-    title: t.value.aboutPage.skillGroups[idx]?.title ?? group.title,
-    subtitle: t.value.aboutPage.skillGroups[idx]?.subtitle ?? group.subtitle
-  }))
-)
+onMounted(() => {
+  profileStore.fetchPublicProfile()
+  technologiesStore.fetchTechnologies()
+  experiencesStore.fetchExperiences()
+})
+
+const experiences = computed(() => experiencesStore.items)
+
+watch([experiences, locale], ([list]) => {
+  if (!list.length || locale.value === 'fr') return
+  translateTexts(list.flatMap(exp => [
+    exp.periode,
+    exp.type,
+    exp.poste,
+    exp.organisation,
+    exp.description,
+    ...(exp.tags || [])
+  ]))
+}, { immediate: true })
+
+interface DynamicSkillGroup {
+  number: string
+  title: string
+  subtitle: string
+  items: ApiTechnology[]
+}
+
+const dynamicSkillGroups = computed<DynamicSkillGroup[]>(() => {
+  const all = technologiesStore.items
+  if (!all.length) return []
+
+  const buckets: { keys: string[], idx: number }[] = [
+    { keys: ['front-end', 'frontend', 'web'], idx: 0 },
+    { keys: ['mobile'], idx: 1 },
+    { keys: ['backend', 'base de données', 'database', 'bdd'], idx: 2 },
+    { keys: ['outils', 'tools', 'devops', 'workflow'], idx: 3 }
+  ]
+
+  const assignedIds = new Set<string>()
+  const groups: DynamicSkillGroup[] = []
+
+  for (const bucket of buckets) {
+    const matched = all.filter((tech) => {
+      const cat = (tech.categorie || '').toLowerCase().trim()
+      return bucket.keys.includes(cat)
+    })
+    if (matched.length > 0) {
+      matched.forEach(item => assignedIds.add(item.id))
+      const meta = t.value.aboutPage.skillGroups[bucket.idx]
+      const num = groups.length + 1
+      groups.push({
+        number: num < 10 ? `0${num}` : `${num}`,
+        title: meta?.title ?? 'Technologies',
+        subtitle: meta?.subtitle ?? '',
+        items: matched
+      })
+    }
+  }
+
+  // Toute autre catégorie personnalisée ajoutée dans le dashboard
+  const remaining = all.filter(tech => !assignedIds.has(tech.id))
+  if (remaining.length > 0) {
+    const byCat = new Map<string, ApiTechnology[]>()
+    for (const tech of remaining) {
+      const key = tech.categorie?.trim() || 'Autres'
+      const list = byCat.get(key) ?? []
+      list.push(tech)
+      byCat.set(key, list)
+    }
+    for (const [catName, list] of byCat.entries()) {
+      const num = groups.length + 1
+      groups.push({
+        number: num < 10 ? `0${num}` : `${num}`,
+        title: catName,
+        subtitle: '',
+        items: list
+      })
+    }
+  }
+
+  return groups
+})
 
 useSeoMeta({
   title: () => t.value.aboutPage.seoTitle,
@@ -42,8 +124,8 @@ useScrollReveal(valuesRef)
           {{ t.aboutPage.eyebrow }}
         </p>
 
-        <div class="mt-6 grid items-center gap-12 lg:grid-cols-12">
-          <div class="lg:col-span-8">
+        <div class="mt-6 grid items-center gap-10 lg:grid-cols-12">
+          <div class="lg:col-span-7">
             <h1 class="about-title">
               <span
                 v-for="(line, i) in t.aboutPage.headline"
@@ -79,7 +161,8 @@ useScrollReveal(valuesRef)
                 />
               </NuxtLink>
               <a
-                :href="profile.cvUrl"
+                v-if="profileStore.cvUrl"
+                :href="profileStore.cvUrl"
                 :download="profile.cvFileName"
                 target="_blank"
                 rel="noopener"
@@ -94,28 +177,393 @@ useScrollReveal(valuesRef)
             </div>
           </div>
 
-          <!-- Portrait -->
-          <div class="lg:col-span-4">
-            <div class="about-portrait-wrap">
-              <div
-                class="about-portrait-offset"
-                aria-hidden="true"
-              />
-              <div class="about-portrait">
-                <img
-                  v-if="profile.portrait"
-                  :src="profile.portrait"
-                  :alt="`Portrait de ${profile.fullName}`"
-                  class="h-full w-full object-cover"
+          <!-- Pipeline SVG animé étape par étape (01 -> 06) -->
+          <div class="lg:col-span-5">
+            <div
+              class="about-arch-wrap fade-up"
+              style="--delay: 0.24s"
+              aria-hidden="true"
+            >
+              <svg
+                viewBox="0 0 380 288"
+                class="h-full w-full"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <defs>
+                  <marker
+                    id="arch-arrow-accent"
+                    viewBox="0 0 10 10"
+                    refX="7"
+                    refY="5"
+                    markerWidth="6"
+                    markerHeight="6"
+                    orient="auto"
+                  >
+                    <path
+                      d="M1 1.5L8 5L1 8.5"
+                      class="about-arch-arrow-accent"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </marker>
+                  <marker
+                    id="arch-arrow-forest"
+                    viewBox="0 0 10 10"
+                    refX="7"
+                    refY="5"
+                    markerWidth="6"
+                    markerHeight="6"
+                    orient="auto"
+                  >
+                    <path
+                      d="M1 1.5L8 5L1 8.5"
+                      class="about-arch-arrow-forest"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </marker>
+                </defs>
+
+                <!-- Cadre atelier -->
+                <rect
+                  x="12"
+                  y="12"
+                  width="356"
+                  height="264"
+                  rx="16"
+                  class="about-arch-frame"
+                  stroke-dasharray="4 5"
+                />
+
+                <!-- Repères d'angle -->
+                <path
+                  d="M6 12H18M12 6V18M362 12H374M368 6V18M6 276H18M12 270V282M362 276H374M368 270V282"
+                  class="about-arch-marks"
+                  stroke-width="1.25"
+                  stroke-linecap="round"
+                />
+
+                <!-- Liaisons fléchées dans l'ordre 01 -> 02 -> 03 -> 04 -> 05 -> 06 -->
+                <!-- 01 -> 02 -->
+                <path
+                  d="M126 68 H144"
+                  class="about-arch-line-accent about-arch-flow"
+                  stroke-width="1.6"
+                  stroke-dasharray="3 3"
+                  marker-end="url(#arch-arrow-accent)"
+                />
+                <!-- 02 -> 03 -->
+                <path
+                  d="M236 68 H254"
+                  class="about-arch-line-accent about-arch-flow"
+                  stroke-width="1.6"
+                  stroke-dasharray="3 3"
+                  marker-end="url(#arch-arrow-accent)"
+                />
+                <!-- 03 -> 04 (virage en S vers la ligne 2 à droite) -->
+                <path
+                  d="M302 98 V126 Q302 140 288 140 H92 Q78 140 78 154 V178"
+                  class="about-arch-line-forest about-arch-flow"
+                  stroke-width="1.6"
+                  stroke-dasharray="4 4"
+                  marker-end="url(#arch-arrow-forest)"
+                />
+                <!-- 04 -> 05 -->
+                <path
+                  d="M126 212 H144"
+                  class="about-arch-line-accent about-arch-flow"
+                  stroke-width="1.6"
+                  stroke-dasharray="3 3"
+                  marker-end="url(#arch-arrow-accent)"
+                />
+                <!-- 05 -> 06 -->
+                <path
+                  d="M236 212 H254"
+                  class="about-arch-line-forest about-arch-flow"
+                  stroke-width="1.6"
+                  stroke-dasharray="3 3"
+                  marker-end="url(#arch-arrow-forest)"
+                />
+
+                <!-- Impulsion continue qui parcourt tout le workflow 01 -> 06 -->
+                <circle
+                  r="4"
+                  class="about-arch-packet-accent"
                 >
-                <div
-                  v-else
-                  class="about-portrait-empty"
-                >
-                  <span class="about-portrait-initials">{{ profile.initials }}</span>
-                  <span class="font-mono text-xs text-dimmed">{{ profile.city }}, {{ t.profile.country }}</span>
-                </div>
-              </div>
+                  <animateMotion
+                    dur="6s"
+                    repeatCount="indefinite"
+                    path="M78 68 H302 V126 Q302 140 288 140 H92 Q78 140 78 154 V212 H302"
+                  />
+                </circle>
+
+                <!-- ÉTAPE 01 : UI / UX -->
+                <g class="about-arch-step about-arch-step-1">
+                  <rect
+                    x="30"
+                    y="38"
+                    width="96"
+                    height="60"
+                    rx="11"
+                    class="about-arch-card"
+                  />
+                  <rect
+                    x="39"
+                    y="46"
+                    width="22"
+                    height="14"
+                    rx="4"
+                    class="about-arch-badge-accent"
+                  />
+                  <text
+                    x="44"
+                    y="56"
+                    fill="#FFFDF9"
+                    font-family="monospace"
+                    font-size="8.5"
+                    font-weight="700"
+                  >01</text>
+                  <text
+                    x="39"
+                    y="75"
+                    class="about-arch-text-dark"
+                    font-family="monospace"
+                    font-size="11"
+                    font-weight="700"
+                  >UI / UX</text>
+                  <text
+                    x="39"
+                    y="88"
+                    class="about-arch-text-muted"
+                    font-family="monospace"
+                    font-size="8"
+                  >Maquette</text>
+                </g>
+
+                <!-- ÉTAPE 02 : WEB & MOBILE -->
+                <g class="about-arch-step about-arch-step-2">
+                  <rect
+                    x="144"
+                    y="38"
+                    width="92"
+                    height="60"
+                    rx="11"
+                    class="about-arch-card"
+                  />
+                  <rect
+                    x="153"
+                    y="46"
+                    width="22"
+                    height="14"
+                    rx="4"
+                    class="about-arch-badge-accent"
+                  />
+                  <text
+                    x="158"
+                    y="56"
+                    fill="#FFFDF9"
+                    font-family="monospace"
+                    font-size="8.5"
+                    font-weight="700"
+                  >02</text>
+                  <text
+                    x="153"
+                    y="75"
+                    class="about-arch-text-dark"
+                    font-family="monospace"
+                    font-size="10.5"
+                    font-weight="700"
+                  >FRONT</text>
+                  <text
+                    x="153"
+                    y="88"
+                    class="about-arch-text-muted"
+                    font-family="monospace"
+                    font-size="8"
+                  >Web &amp; Mobile</text>
+                </g>
+
+                <!-- ÉTAPE 03 : API & AUTH -->
+                <g class="about-arch-step about-arch-step-3">
+                  <rect
+                    x="256"
+                    y="38"
+                    width="94"
+                    height="60"
+                    rx="11"
+                    class="about-arch-card-forest"
+                  />
+                  <rect
+                    x="265"
+                    y="46"
+                    width="22"
+                    height="14"
+                    rx="4"
+                    class="about-arch-badge-accent"
+                  />
+                  <text
+                    x="270"
+                    y="56"
+                    fill="#FFFDF9"
+                    font-family="monospace"
+                    font-size="8.5"
+                    font-weight="700"
+                  >03</text>
+                  <text
+                    x="265"
+                    y="75"
+                    fill="#FFFDF9"
+                    font-family="monospace"
+                    font-size="10.5"
+                    font-weight="700"
+                  >API &amp; AUTH</text>
+                  <text
+                    x="265"
+                    y="88"
+                    fill="#F6F2EA"
+                    fill-opacity="0.72"
+                    font-family="monospace"
+                    font-size="8"
+                  >Sécurité</text>
+                </g>
+
+                <!-- ÉTAPE 04 : DATABASE -->
+                <g class="about-arch-step about-arch-step-4">
+                  <rect
+                    x="30"
+                    y="182"
+                    width="96"
+                    height="60"
+                    rx="11"
+                    class="about-arch-card-db"
+                  />
+                  <rect
+                    x="39"
+                    y="190"
+                    width="22"
+                    height="14"
+                    rx="4"
+                    class="about-arch-badge-forest"
+                  />
+                  <text
+                    x="44"
+                    y="200"
+                    fill="#FFFDF9"
+                    font-family="monospace"
+                    font-size="8.5"
+                    font-weight="700"
+                  >04</text>
+                  <text
+                    x="39"
+                    y="219"
+                    class="about-arch-text-forest"
+                    font-family="monospace"
+                    font-size="10.5"
+                    font-weight="700"
+                  >DATABASE</text>
+                  <text
+                    x="39"
+                    y="232"
+                    class="about-arch-text-muted"
+                    font-family="monospace"
+                    font-size="8"
+                  >SQL &amp; Data</text>
+                </g>
+
+                <!-- ÉTAPE 05 : AI / LLM -->
+                <g class="about-arch-step about-arch-step-5">
+                  <rect
+                    x="144"
+                    y="182"
+                    width="92"
+                    height="60"
+                    rx="11"
+                    class="about-arch-card-ai"
+                  />
+                  <rect
+                    x="153"
+                    y="190"
+                    width="22"
+                    height="14"
+                    rx="4"
+                    class="about-arch-badge-accent"
+                  />
+                  <text
+                    x="158"
+                    y="200"
+                    fill="#FFFDF9"
+                    font-family="monospace"
+                    font-size="8.5"
+                    font-weight="700"
+                  >05</text>
+                  <path
+                    d="M222 191L224 195L228 197L224 199L222 203L220 199L216 197L220 195L222 191Z"
+                    class="about-arch-ai-star"
+                  />
+                  <text
+                    x="153"
+                    y="219"
+                    class="about-arch-text-dark"
+                    font-family="monospace"
+                    font-size="10.5"
+                    font-weight="700"
+                  >AI / LLM</text>
+                  <text
+                    x="153"
+                    y="232"
+                    class="about-arch-text-muted"
+                    font-family="monospace"
+                    font-size="8"
+                  >Agents IA</text>
+                </g>
+
+                <!-- ÉTAPE 06 : CLOUD & CI -->
+                <g class="about-arch-step about-arch-step-6">
+                  <rect
+                    x="256"
+                    y="182"
+                    width="94"
+                    height="60"
+                    rx="11"
+                    class="about-arch-card-forest"
+                  />
+                  <rect
+                    x="265"
+                    y="190"
+                    width="22"
+                    height="14"
+                    rx="4"
+                    class="about-arch-badge-accent"
+                  />
+                  <text
+                    x="270"
+                    y="200"
+                    fill="#FFFDF9"
+                    font-family="monospace"
+                    font-size="8.5"
+                    font-weight="700"
+                  >06</text>
+                  <text
+                    x="265"
+                    y="219"
+                    fill="#FFFDF9"
+                    font-family="monospace"
+                    font-size="10.5"
+                    font-weight="700"
+                  >DEPLOY</text>
+                  <text
+                    x="265"
+                    y="232"
+                    fill="#F6F2EA"
+                    fill-opacity="0.72"
+                    font-family="monospace"
+                    font-size="8"
+                  >Cloud &amp; CI</text>
+                </g>
+              </svg>
             </div>
           </div>
         </div>
@@ -198,9 +646,12 @@ useScrollReveal(valuesRef)
           </p>
         </div>
 
-        <div class="mt-12 grid gap-5 md:grid-cols-2">
+        <div
+          v-if="dynamicSkillGroups.length > 0"
+          class="mt-12 grid gap-5 md:grid-cols-2"
+        >
           <article
-            v-for="(group, i) in localizedSkillGroups"
+            v-for="(group, i) in dynamicSkillGroups"
             :key="group.number"
             class="skill-card"
             data-reveal
@@ -212,22 +663,32 @@ useScrollReveal(valuesRef)
               </h3>
               <span class="skill-number font-mono text-xs font-semibold">{{ group.number }}</span>
             </div>
-            <p class="mt-1.5 text-sm text-muted">
+            <p
+              v-if="group.subtitle"
+              class="mt-1.5 text-sm text-muted"
+            >
               {{ group.subtitle }}
             </p>
 
             <ul class="mt-5 flex flex-wrap gap-2.5">
               <li
                 v-for="item in group.items"
-                :key="item.name"
+                :key="item.id"
                 class="skill-chip"
-                :style="{ '--tech-color': item.color }"
+                :style="{ '--tech-color': item.couleur || 'var(--accent-primary)' }"
               >
+                <img
+                  v-if="item.logo_url"
+                  :src="item.logo_url"
+                  :alt="item.nom"
+                  class="size-4 shrink-0 object-contain"
+                >
                 <UIcon
-                  :name="item.icon"
+                  v-else-if="item.icone"
+                  :name="item.icone"
                   class="skill-chip-icon size-4"
                 />
-                <span>{{ item.name }}</span>
+                <span>{{ item.nom }}</span>
               </li>
             </ul>
           </article>
@@ -237,6 +698,7 @@ useScrollReveal(valuesRef)
 
     <!-- Parcours (Expériences & Formation) -->
     <section
+      v-if="experiences.length > 0"
       ref="timelineRef"
       class="home-section border-t border-default"
     >
@@ -253,8 +715,8 @@ useScrollReveal(valuesRef)
 
         <ol class="timeline-list mt-12">
           <li
-            v-for="(entry, i) in t.aboutPage.timeline"
-            :key="entry.title"
+            v-for="(entry, i) in experiences"
+            :key="entry.id"
             class="timeline-item"
             data-reveal
             :style="{ '--rd': `${0.08 * i}s` }"
@@ -265,28 +727,37 @@ useScrollReveal(valuesRef)
             />
             <div class="timeline-card">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="timeline-period font-mono text-xs font-semibold">{{ entry.period }}</span>
-                <span class="timeline-type">{{ entry.type }}</span>
+                <span class="timeline-period font-mono text-xs font-semibold">{{ tr(entry.periode) }}</span>
+                <span class="timeline-type">{{ tr(entry.type) }}</span>
               </div>
 
               <h3 class="mt-3 text-xl font-semibold tracking-tight text-highlighted">
-                {{ entry.title }}
+                {{ tr(entry.poste) }}
               </h3>
-              <p class="mt-1 font-mono text-xs text-dimmed">
-                {{ entry.organization }} · {{ entry.location }}
+              <p
+                v-if="entry.organisation || entry.lieu"
+                class="mt-1 font-mono text-xs text-dimmed"
+              >
+                {{ [entry.organisation ? tr(entry.organisation) : '', entry.lieu].filter(Boolean).join(' · ') }}
               </p>
 
-              <p class="mt-4 text-sm/relaxed text-muted">
-                {{ entry.description }}
+              <p
+                v-if="entry.description"
+                class="mt-4 text-sm/relaxed text-muted"
+              >
+                {{ tr(entry.description) }}
               </p>
 
-              <ul class="mt-5 flex flex-wrap gap-2">
+              <ul
+                v-if="entry.tags?.length"
+                class="mt-5 flex flex-wrap gap-2"
+              >
                 <li
                   v-for="tag in entry.tags"
                   :key="tag"
                   class="rounded border border-default bg-default px-2.5 py-0.5 font-mono text-xs text-muted"
                 >
-                  {{ tag }}
+                  {{ tr(tag) }}
                 </li>
               </ul>
             </div>
@@ -413,10 +884,9 @@ useScrollReveal(valuesRef)
   color: var(--accent-primary);
 }
 
-/* Portrait */
-.about-portrait-wrap {
-  position: relative;
-  width: min(100%, 19rem);
+/* Schéma architectural SVG animé */
+.about-arch-wrap {
+  width: min(100%, 26rem);
   margin-inline: auto;
 
   @media (min-width: 1024px) {
@@ -424,43 +894,140 @@ useScrollReveal(valuesRef)
   }
 }
 
-.about-portrait-offset {
-  position: absolute;
-  inset: 0.65rem -0.65rem -0.65rem 0.65rem;
-  border: 1.5px solid color-mix(in oklab, var(--accent-primary) 60%, transparent);
-  background-color: var(--accent-primary-soft);
-  border-radius: 0.75rem;
-  pointer-events: none;
+.about-arch-frame {
+  stroke: color-mix(in oklab, var(--accent-secondary) 28%, transparent);
+  fill: color-mix(in oklab, var(--ui-bg-elevated) 65%, transparent);
 }
 
-.about-portrait {
-  position: relative;
-  aspect-ratio: 4 / 5;
-  overflow: hidden;
-  border: 1px solid var(--ui-border);
-  border-radius: 0.75rem;
-  background-color: color-mix(in oklab, var(--accent-secondary) 8%, var(--ui-bg-elevated));
+.about-arch-marks {
+  stroke: var(--accent-primary);
+  opacity: 0.6;
 }
 
-.about-portrait-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-  height: 100%;
-  background-image:
-    linear-gradient(to right, color-mix(in oklab, var(--accent-secondary) 12%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in oklab, var(--accent-secondary) 12%, transparent) 1px, transparent 1px);
-  background-size: 28px 28px;
+.about-arch-line-accent {
+  stroke: var(--accent-primary);
 }
 
-.about-portrait-initials {
-  font-size: 3rem;
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  color: var(--accent-secondary);
+.about-arch-line-forest {
+  stroke: var(--accent-secondary);
+}
+
+.about-arch-card {
+  fill: var(--ui-bg-elevated);
+  stroke: var(--ui-border-accented);
+  stroke-width: 1.25;
+}
+
+.about-arch-card-ai {
+  fill: var(--ui-bg-elevated);
+  stroke: var(--accent-primary);
+  stroke-width: 1.4;
+}
+
+.about-arch-card-forest {
+  fill: var(--accent-secondary-deep);
+}
+
+.about-arch-card-db {
+  fill: var(--ui-bg-elevated);
+  stroke: var(--accent-secondary);
+  stroke-width: 1.4;
+}
+
+.about-arch-arrow-accent {
+  fill: none;
+  stroke: var(--accent-primary);
+}
+
+.about-arch-arrow-forest {
+  fill: none;
+  stroke: var(--accent-secondary);
+}
+
+.about-arch-badge-accent {
+  fill: var(--accent-primary);
+}
+
+.about-arch-badge-forest {
+  fill: var(--accent-secondary);
+}
+
+.about-arch-packet-accent {
+  fill: var(--accent-primary);
+}
+
+.about-arch-ai-star {
+  fill: var(--accent-primary);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.about-arch-step {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.about-arch-text-dark {
+  fill: var(--ui-text-highlighted);
+}
+
+.about-arch-text-muted {
+  fill: var(--ui-text-muted);
+}
+
+.about-arch-text-forest {
+  fill: var(--accent-secondary);
+}
+
+@keyframes about-arch-flow {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+@keyframes about-arch-step-pulse {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.72;
+  }
+  10%, 22% {
+    transform: translateY(-4px) scale(1.04);
+    opacity: 1;
+  }
+  34% {
+    transform: translateY(0) scale(1);
+    opacity: 0.72;
+  }
+}
+
+@keyframes about-arch-spin {
+  0%, 100% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.2);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .about-arch-flow {
+    animation: about-arch-flow 1.4s linear infinite;
+  }
+
+  .about-arch-step {
+    animation: about-arch-step-pulse 6s ease-in-out infinite;
+  }
+
+  .about-arch-step-1 { animation-delay: 0s; }
+  .about-arch-step-2 { animation-delay: 0.9s; }
+  .about-arch-step-3 { animation-delay: 1.8s; }
+  .about-arch-step-4 { animation-delay: 3.1s; }
+  .about-arch-step-5 { animation-delay: 4.1s; }
+  .about-arch-step-6 { animation-delay: 5s; }
+
+  .about-arch-ai-star {
+    animation: about-arch-spin 5s ease-in-out infinite;
+  }
 }
 
 /* Fiche rapide */

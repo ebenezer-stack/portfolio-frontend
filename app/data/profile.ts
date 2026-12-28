@@ -27,7 +27,7 @@ export const profile = {
     'Je conçois des applications web',
     'et mobiles rapides et durables.'
   ],
-  intro: 'Je suis AFANTSAO Komi Ebénezer Aménouvévé, développeur full-stack basé à Lomé, Togo. Du front-end (Vue, Nuxt, React) au mobile (Flutter) jusqu\'au back-end (Laravel, Node.js, MySQL, PostgreSQL), j\'accompagne vos projets de l\'idée jusqu\'à la production.',
+  intro: 'Je suis AFANTSAO Komi Ebénezer Aménouvévé, développeur full-stack web & mobile basé à Lomé, Togo. Je conçois des solutions sur-mesure (web, mobile et backend) en choisissant toujours les technologies les plus adaptées aux besoins de chaque client.',
   email: 'contact@afantsao.dev',
   // Dépose ton fichier PDF dans /public/cv/cv.pdf
   cvUrl: '/cv/cv.pdf',

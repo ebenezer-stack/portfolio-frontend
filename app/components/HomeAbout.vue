@@ -1,52 +1,36 @@
 <script setup lang="ts">
+import { useSiteInfoStore } from '~/stores/siteInfo'
+
 const { t } = useI18n()
+const siteInfo = useSiteInfoStore()
 const sectionRef = ref<HTMLElement>()
 useScrollReveal(sectionRef)
 
-/* ---------- Compteurs animés à l'entrée dans le viewport ---------- */
-const counts = ref(t.value.homeAbout.metrics.map(m => m.value))
-const metricsRef = ref<HTMLElement>()
-let frame: number | undefined
-let observer: IntersectionObserver | undefined
-
-function formatMetric(value: number, pad: boolean, suffix: string) {
-  const num = pad && value < 10 ? `0${value}` : `${value}`
-  return `${num}${suffix}`
+interface DisplayMetric {
+  key: string
+  raw: string
+  label: string
 }
 
-function animateCounts() {
-  const duration = 1200
-  let start: number | undefined
+const metrics = computed<DisplayMetric[]>(() => {
+  const labels = t.value.homeAbout.metrics
+  const items: DisplayMetric[] = []
 
-  const step = (now: number) => {
-    start ??= now
-    const progress = Math.min(1, (now - start) / duration)
-    const eased = 1 - Math.pow(1 - progress, 3)
-    counts.value = t.value.homeAbout.metrics.map(m => Math.round(m.value * eased))
-    if (progress < 1) frame = requestAnimationFrame(step)
+  if (siteInfo.stats.years) {
+    items.push({ key: 'years', raw: siteInfo.stats.years, label: labels[0]?.label ?? '' })
+  }
+  if (siteInfo.stats.projects) {
+    items.push({ key: 'projects', raw: siteInfo.stats.projects, label: labels[1]?.label ?? '' })
+  }
+  if (siteInfo.stats.quality) {
+    items.push({ key: 'quality', raw: siteInfo.stats.quality, label: labels[2]?.label ?? '' })
   }
 
-  frame = requestAnimationFrame(step)
-}
-
-onMounted(() => {
-  const el = metricsRef.value
-  if (!el) return
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return
-
-  counts.value = t.value.homeAbout.metrics.map(() => 0)
-  observer = new IntersectionObserver((entries) => {
-    if (entries.some(e => e.isIntersecting)) {
-      animateCounts()
-      observer?.disconnect()
-    }
-  }, { threshold: 0.3 })
-  observer.observe(el)
+  return items
 })
 
-onBeforeUnmount(() => {
-  observer?.disconnect()
-  if (frame) cancelAnimationFrame(frame)
+onMounted(() => {
+  siteInfo.fetchSiteInfo()
 })
 </script>
 
@@ -112,17 +96,17 @@ onBeforeUnmount(() => {
           </ul>
 
           <dl
-            ref="metricsRef"
+            v-if="metrics.length"
             class="grid grid-cols-3 gap-6 border-t border-default pt-7"
             data-reveal
             style="--rd: 0.2s"
           >
             <div
-              v-for="(metric, i) in t.homeAbout.metrics"
-              :key="metric.label"
+              v-for="metric in metrics"
+              :key="metric.key"
             >
               <dd class="about-metric tabular-nums">
-                {{ formatMetric(counts[i] ?? metric.value, metric.pad, metric.suffix) }}
+                {{ metric.raw }}
               </dd>
               <dt class="mt-1 text-xs text-muted sm:text-sm">
                 {{ metric.label }}
